@@ -1,0 +1,16 @@
+.vscode/**
+.vscode-test/**
+src/**
+tools/**
+testdata/**
+.vivav/**
+node_modules/**
+**/*.map
+DESIGN.md
+tsconfig.json
+esbuild.mjs
+vitest.config.ts
+scripts/**
+.gitignore
+**/.vivav/**
+sample/**

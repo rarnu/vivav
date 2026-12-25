@@ -1,0 +1,1162 @@
+[
+  {
+    "id": "accordion",
+    "title": "Accordion",
+    "titleZh": "折叠组",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "ui.Accordion(m.faq, []ui.AccordionItem{{Title: \"Shipping\", Content: func() { ui.Text(\"Ships in two days\") }}})",
+    "source": "components/accordion.go",
+    "pageSource": "ui/disclosure.go"
+  },
+  {
+    "id": "alert",
+    "title": "Alert",
+    "titleZh": "提示条",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "m.notice.View(alert.Spec{Status: ui.StatusWarning, Title: \"Host key changed\", Closable: true}).FillWidth()",
+    "source": "components/alert.go",
+    "pageSource": "ui/alert/alert.go"
+  },
+  {
+    "id": "alert-dialog",
+    "title": "Alert Dialog",
+    "titleZh": "警告对话框",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "ui.AlertDialog(\u0026m.confirm, ui.AlertDialogSpec{Title: \"Delete?\", ActionLabel: \"Delete\", CancelLabel: \"Cancel\"})",
+    "source": "components/alert_dialog.go",
+    "pageSource": "base/alert_dialog.go"
+  },
+  {
+    "id": "anchor",
+    "title": "Anchor",
+    "titleZh": "锚点",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "m.toc.View(\"On this page\", anchor.Spec{Items: m.sections, Active: m.section})",
+    "source": "ui/anchor/anchor.go",
+    "pageSource": "ui/anchor/anchor.go"
+  },
+  {
+    "id": "aspect-ratio",
+    "title": "Aspect Ratio",
+    "titleZh": "宽高比",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "aspectratio.View(\"16:9 release preview\", m.media, func() { ui.Text(\"16:9 release preview\").Muted() })",
+    "source": "components/aspect_ratio.go",
+    "pageSource": "ui/aspectratio/aspectratio.go"
+  },
+  {
+    "id": "attachment",
+    "title": "Attachment",
+    "titleZh": "附件",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "m.attachment.View(\"product-demo.mov\").FillWidth()",
+    "source": "components/attachment.go",
+    "pageSource": "ui/attachment/attachment.go"
+  },
+  {
+    "id": "autocomplete",
+    "title": "Autocomplete",
+    "titleZh": "自动补全",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.host.View(\u0026m.hostField, \"Host\", \"\", autocomplete.Spec{Options: m.known})",
+    "source": "ui/autocomplete/autocomplete.go",
+    "pageSource": "ui/autocomplete/autocomplete.go"
+  },
+  {
+    "id": "avatar",
+    "title": "Avatar",
+    "titleZh": "头像",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "m.avatar.View(\"Skyler\").Size(64, 64)",
+    "source": "components/avatar.go",
+    "pageSource": "ui/avatar/avatar.go"
+  },
+  {
+    "id": "avatar-editor",
+    "title": "Avatar Editor",
+    "titleZh": "头像裁切",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "m.avatarEditor.View(\"Image crop\").FillWidth().MaxWidth(440)",
+    "source": "components/avatar_editor.go",
+    "pageSource": "ui/avatareditor/avatareditor.go"
+  },
+  {
+    "id": "badge",
+    "title": "Badge",
+    "titleZh": "徽章",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "ui.Badge(\"New\")",
+    "source": "components/badge.go",
+    "pageSource": "base/badge.go"
+  },
+  {
+    "id": "breadcrumb",
+    "title": "Breadcrumb",
+    "titleZh": "面包屑",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "m.path.View(\"Location\", breadcrumb.Spec{Items: m.places, Max: 4})",
+    "source": "components/breadcrumb.go",
+    "pageSource": "ui/breadcrumb/breadcrumb.go"
+  },
+  {
+    "id": "bubble",
+    "title": "Bubble",
+    "titleZh": "对话气泡",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "ui.Bubble(\"Ready when you are\", ui.BubbleMuted).Self(ui.Start)",
+    "source": "components/bubble.go",
+    "pageSource": "ui/bubble.go"
+  },
+  {
+    "id": "button",
+    "title": "Button",
+    "titleZh": "按钮",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "ui.Button(\"Save\").Clicked()",
+    "source": "components/button.go",
+    "pageSource": "base/controls.go"
+  },
+  {
+    "id": "button-group",
+    "title": "Button Group",
+    "titleZh": "按钮组",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "m.buttonGroup.View(\"Text alignment\").FillWidth()",
+    "source": "components/button_group.go",
+    "pageSource": "ui/buttongroup/buttongroup.go"
+  },
+  {
+    "id": "calendar",
+    "title": "Calendar",
+    "titleZh": "日历",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "calendar.View(\"Calendar\", \u0026m.calendar).FillWidth().MaxWidth(360)",
+    "source": "components/calendar.go",
+    "pageSource": "ui/calendar/calendar.go"
+  },
+  {
+    "id": "card",
+    "title": "Card",
+    "titleZh": "卡片",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "card.View(card.Spec{Title: \"Native preview\", Description: \"Keeps nodes.\"}, func() { ui.Text(\"0\").Bold() }).FillWidth()",
+    "source": "components/card.go",
+    "pageSource": "ui/card/card.go"
+  },
+  {
+    "id": "carousel",
+    "title": "Carousel",
+    "titleZh": "轮播",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "carousel.View(\"Product tour\", \u0026m.tour).FillWidth().Height(220)",
+    "source": "components/carousel.go",
+    "pageSource": "ui/carousel/carousel.go"
+  },
+  {
+    "id": "chart",
+    "title": "Chart",
+    "titleZh": "图表容器",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "chart.ContainerView(\"Weekly commits\", \u0026m.commits).Height(244)",
+    "source": "components/chart.go",
+    "pageSource": "ui/chart/container.go"
+  },
+  {
+    "id": "chart-area",
+    "title": "Area Chart",
+    "titleZh": "面积图",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "chart.View(\"Monthly visitors\", \u0026m.visitors).Height(280)",
+    "source": "components/chart_area.go",
+    "pageSource": "ui/chart/chart.go"
+  },
+  {
+    "id": "chart-bar",
+    "title": "Bar Chart",
+    "titleZh": "柱状图",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "chart.Bar(\"Weekly orders\", \u0026m.orders).Height(280)",
+    "source": "components/chart_bar.go",
+    "pageSource": "ui/chart/bar.go"
+  },
+  {
+    "id": "chart-downsample",
+    "title": "Chart Downsample",
+    "titleZh": "图表降采样",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "chart.View(\"History\", \u0026m.history).Height(280)",
+    "source": "components/chart_downsample.go",
+    "pageSource": "ui/chart/chart.go"
+  },
+  {
+    "id": "checkbox",
+    "title": "Checkbox",
+    "titleZh": "复选框",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Checkbox(\u0026m.accepted, \"Accept\")",
+    "source": "components/checkbox.go",
+    "pageSource": "base/controls.go"
+  },
+  {
+    "id": "code-diff",
+    "title": "Code Diff",
+    "titleZh": "差异对比",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "codeeditor.DiffView(\"Changes\", \u0026m.diff).Fill()",
+    "source": "components/code_diff.go",
+    "pageSource": "ui/codeeditor/diff.go"
+  },
+  {
+    "id": "code-editor",
+    "title": "Code Editor",
+    "titleZh": "代码编辑器",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "codeeditor.View(\"Source\", \u0026m.editor).Fill()",
+    "source": "components/code_editor.go",
+    "pageSource": "ui/codeeditor/codeeditor.go"
+  },
+  {
+    "id": "code-merge",
+    "title": "Code Merge",
+    "titleZh": "三方合并",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "codeeditor.MergeView(\"Merge\", \u0026m.merge).Fill()",
+    "source": "components/code_merge.go",
+    "pageSource": "ui/codeeditor/merge.go"
+  },
+  {
+    "id": "collapsible",
+    "title": "Collapsible",
+    "titleZh": "折叠面板",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "ui.Collapsible(\u0026m.builds, \"3 build artifacts\", func() { ui.Text(\"viva-darwin-arm64  3.8 MiB\").Mono() })",
+    "source": "components/collapsible.go",
+    "pageSource": "ui/disclosure.go"
+  },
+  {
+    "id": "color-picker",
+    "title": "Color Picker",
+    "titleZh": "颜色选择器",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.ColorPicker(\u0026m.picker, \u0026m.color, \"Accent\")",
+    "source": "components/color_picker.go",
+    "pageSource": "base/color.go"
+  },
+  {
+    "id": "color-swatch",
+    "title": "Color Swatch",
+    "titleZh": "颜色块",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.ColorSwatch(color, selected, \"Accent\")",
+    "source": "components/color_swatch.go",
+    "pageSource": "base/color.go"
+  },
+  {
+    "id": "column-resize",
+    "title": "Column resize",
+    "titleZh": "列宽调整",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "columnresize.View(\"File list\", \u0026m.columns).FillWidth().Height(180)",
+    "source": "components/column_resize.go",
+    "pageSource": "ui/columnresize/columnresize.go"
+  },
+  {
+    "id": "combobox",
+    "title": "Combobox",
+    "titleZh": "组合框",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Combobox(\u0026m.choice, choices, nameOf, \"Choice\")",
+    "source": "components/combobox.go",
+    "pageSource": "base/combobox.go"
+  },
+  {
+    "id": "command",
+    "title": "Command",
+    "titleZh": "命令面板",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "command.View(\"Command\", \u0026m.command).FillWidth().Height(220)",
+    "source": "components/command.go",
+    "pageSource": "ui/command/command.go"
+  },
+  {
+    "id": "comment",
+    "title": "Comment",
+    "titleZh": "评论",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "comment.View(comment.Spec{Author: \"Ada\", Content: text}).FillWidth()",
+    "source": "ui/comment/comment.go",
+    "pageSource": "ui/comment/comment.go"
+  },
+  {
+    "id": "context-menu",
+    "title": "Context Menu",
+    "titleZh": "上下文菜单",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "ui.ContextMenu(row, func(menu *ui.MenuItems) { menu.Item(\"Delete\") })",
+    "source": "components/context_menu.go",
+    "pageSource": "base/menu.go"
+  },
+  {
+    "id": "date-picker",
+    "title": "Date Picker",
+    "titleZh": "日期选择",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.due.View(\"Due date\", \u0026m.dueDate)",
+    "source": "ui/datepicker/datepicker.go",
+    "pageSource": "ui/datepicker/datepicker.go"
+  },
+  {
+    "id": "descriptions",
+    "title": "Descriptions",
+    "titleZh": "详情列表",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "descriptions.View(\"Host details\", descriptions.Spec{Items: m.details, Columns: 2, Bordered: true})",
+    "source": "ui/descriptions/descriptions.go",
+    "pageSource": "ui/descriptions/descriptions.go"
+  },
+  {
+    "id": "dialog",
+    "title": "Dialog",
+    "titleZh": "对话框",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "ui.Dialog(ui.DialogSpec{Title: \"Edit host\", Scope: scope, DismissID: dismiss})",
+    "source": "components/dialog.go",
+    "pageSource": "base/dialog.go"
+  },
+  {
+    "id": "dock",
+    "title": "Dock",
+    "titleZh": "停靠布局",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "",
+    "source": "components/dock.go",
+    "pageSource": "components/dock.go"
+  },
+  {
+    "id": "drawer",
+    "title": "Drawer",
+    "titleZh": "抽屉",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "ui.Drawer(\u0026m.open, \"Host\", ui.DrawerSpec{Side: ui.DrawerRight}, body, footer)",
+    "source": "components/drawer.go",
+    "pageSource": "base/drawer.go"
+  },
+  {
+    "id": "dropdown-menu",
+    "title": "Dropdown Menu",
+    "titleZh": "下拉菜单",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "ui.Menu(anchor, \u0026m.open, func(menu *ui.MenuItems) { menu.Item(\"Rename\") })",
+    "source": "components/dropdown_menu.go",
+    "pageSource": "base/menu.go"
+  },
+  {
+    "id": "editable-tabs",
+    "title": "Editable Tabs",
+    "titleZh": "可编辑标签页",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "m.strip.View(\"Sessions\", \u0026m.active, editabletabs.Spec{Tabs: m.tabs, Addable: true}).FillWidth()",
+    "source": "ui/editabletabs/editabletabs.go",
+    "pageSource": "ui/editabletabs/editabletabs.go"
+  },
+  {
+    "id": "empty",
+    "title": "Empty",
+    "titleZh": "空状态",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "empty.View(empty.Spec{Title: \"No projects yet\"}, nil).Fill()",
+    "source": "components/empty.go",
+    "pageSource": "ui/empty/empty.go"
+  },
+  {
+    "id": "expandable-text",
+    "title": "Expandable Text",
+    "titleZh": "可展开文本",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "m.about.View(m.description, typography.Spec{Rows: 3, Expandable: true}).FillWidth()",
+    "source": "ui/typography/typography.go",
+    "pageSource": "ui/typography/typography.go"
+  },
+  {
+    "id": "field",
+    "title": "Field",
+    "titleZh": "字段",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.FormField(\u0026m.field, \"Name\").Children(func() { ui.TextField(\u0026m.name, \"Name\", \"\") })",
+    "source": "components/field.go",
+    "pageSource": "base/form_field.go"
+  },
+  {
+    "id": "form",
+    "title": "Form",
+    "titleZh": "表单",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.FormField(\u0026m.field, \"Name\").Children(func() { ui.TextField(\u0026m.name, \"Name\", \"\") })",
+    "source": "components/form.go",
+    "pageSource": "base/form_field.go"
+  },
+  {
+    "id": "graph",
+    "title": "Graph",
+    "titleZh": "图谱",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "",
+    "source": "components/graph.go",
+    "pageSource": "components/graph.go"
+  },
+  {
+    "id": "hover-card",
+    "title": "Hover Card",
+    "titleZh": "悬停预览",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "hovercard.View(\"@viva-framework\", \u0026m.hoverCard)",
+    "source": "components/hover_card.go",
+    "pageSource": "ui/hovercard/hovercard.go"
+  },
+  {
+    "id": "icon-hover",
+    "title": "Icon Hover",
+    "titleZh": "悬停图标",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "id := ui.ID(); ui.Icon(m.moreIcon).Size(24, 24).Hit(id, \"More actions\").BindIconHover(ui.BindIconHover(\u0026m.iconHover, id))",
+    "source": "components/icon_hover.go",
+    "pageSource": "base/icon_motion.go"
+  },
+  {
+    "id": "image-preview",
+    "title": "Image Preview",
+    "titleZh": "图片预览",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "m.preview.View(imagepreview.Spec{Bitmap: m.bitmap, Title: \"Screenshot\"})",
+    "source": "ui/imagepreview/imagepreview.go",
+    "pageSource": "ui/imagepreview/imagepreview.go"
+  },
+  {
+    "id": "image-view",
+    "title": "Image View",
+    "titleZh": "图像视图",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "image.View(\"Fit preview\", \u0026m.picture).FillWidth().Height(240)",
+    "source": "components/image_view.go",
+    "pageSource": "ui/image/image.go"
+  },
+  {
+    "id": "indicator",
+    "title": "Indicator",
+    "titleZh": "角标",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "indicator.View(\"Inbox\", indicator.Spec{Count: m.unread}, func() { ui.Button(\"Inbox\") })",
+    "source": "ui/indicator/indicator.go",
+    "pageSource": "ui/indicator/indicator.go"
+  },
+  {
+    "id": "input",
+    "title": "Input",
+    "titleZh": "输入框",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.TextField(\u0026m.name, \"Name\", \"Ada\")",
+    "source": "components/input.go",
+    "pageSource": "base/field.go"
+  },
+  {
+    "id": "input-group",
+    "title": "Input Group",
+    "titleZh": "输入组",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.group.View(\"Project domain\")",
+    "source": "components/input_group.go",
+    "pageSource": "ui/inputgroup/inputgroup.go"
+  },
+  {
+    "id": "input-number",
+    "title": "Input Number",
+    "titleZh": "数字输入",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.port.View(\"Port\", \u0026m.portValue)",
+    "source": "ui/inputnumber/inputnumber.go",
+    "pageSource": "ui/inputnumber/inputnumber.go"
+  },
+  {
+    "id": "input-otp",
+    "title": "Input OTP",
+    "titleZh": "验证码输入",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.otp.View(\"Verification code\")",
+    "source": "components/input_otp.go",
+    "pageSource": "ui/inputotp/inputotp.go"
+  },
+  {
+    "id": "input-tag",
+    "title": "Input Tag",
+    "titleZh": "标签输入",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.hosts.View(\"Allowed hosts\", m.allowed, inputtag.Spec{}).FillWidth()",
+    "source": "ui/inputtag/inputtag.go",
+    "pageSource": "ui/inputtag/inputtag.go"
+  },
+  {
+    "id": "item",
+    "title": "Item",
+    "titleZh": "列表行",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "ui.Row().Gap(8).FillWidth()",
+    "source": "components/item.go",
+    "pageSource": "base/box.go"
+  },
+  {
+    "id": "kbd",
+    "title": "Kbd",
+    "titleZh": "键帽",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "ui.Kbd(\"⌘\", \"K\")",
+    "source": "components/kbd.go",
+    "pageSource": "base/leaves.go"
+  },
+  {
+    "id": "label",
+    "title": "Label",
+    "titleZh": "字段标签",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Text(\"Name\").LabelFor(fieldID)",
+    "source": "components/label.go",
+    "pageSource": "base/elements.go"
+  },
+  {
+    "id": "labeled-divider",
+    "title": "Labeled Divider",
+    "titleZh": "带文字分隔线",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "divider.View(\"or\", divider.Spec{})",
+    "source": "ui/divider/divider.go",
+    "pageSource": "ui/divider/divider.go"
+  },
+  {
+    "id": "list",
+    "title": "List",
+    "titleZh": "列表",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "ui.List(\u0026m.list, len(rows), func(row ui.ListRow) { _ = row })",
+    "source": "base/list.go",
+    "pageSource": "base/list.go"
+  },
+  {
+    "id": "markdown",
+    "title": "Markdown",
+    "titleZh": "Markdown",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "markdown.View(\"Answer\", \u0026m.answer).Fill()",
+    "source": "components/markdown.go",
+    "pageSource": "ui/markdown/markdown.go"
+  },
+  {
+    "id": "marker",
+    "title": "Marker",
+    "titleZh": "标记",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "marker.View(\"Updated\", marker.New().Label(\"Updated 2 minutes ago\"))",
+    "source": "components/marker.go",
+    "pageSource": "ui/marker/marker.go"
+  },
+  {
+    "id": "mentions",
+    "title": "Mentions",
+    "titleZh": "提及",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.mentions.View(\u0026m.message, \"Message\", \"\", mentions.Spec{Options: m.people}).FillWidth()",
+    "source": "ui/mentions/mentions.go",
+    "pageSource": "ui/mentions/mentions.go"
+  },
+  {
+    "id": "menubar",
+    "title": "Menubar",
+    "titleZh": "菜单栏",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "menubar.View(\"File\", \u0026m.menubar)",
+    "source": "components/menubar.go",
+    "pageSource": "ui/menubar/menubar.go"
+  },
+  {
+    "id": "message",
+    "title": "Message",
+    "titleZh": "消息",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "message.View(\"Ari\", message.New().Name(\"Ari\").Body(\"Native preview ready.\"))",
+    "source": "components/message.go",
+    "pageSource": "ui/message/message.go"
+  },
+  {
+    "id": "message-scroller",
+    "title": "Message Scroller",
+    "titleZh": "消息滚动区",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "messagescroller.View(\"Conversation\", \u0026m.scroller).FillWidth().Height(278)",
+    "source": "components/message_scroller.go",
+    "pageSource": "ui/messagescroller/messagescroller.go"
+  },
+  {
+    "id": "metric-card",
+    "title": "Metric Card",
+    "titleZh": "指标卡",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "metriccard.View(\"Active sessions\", metriccard.New().Title(\"Active sessions\").Value(\"12,840\").Trend(\"+18.2% from last week\").Up()).FillWidth().Height(150)",
+    "source": "components/metric_card.go",
+    "pageSource": "ui/metriccard/metriccard.go"
+  },
+  {
+    "id": "multi-select",
+    "title": "Multi Select",
+    "titleZh": "多选",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "",
+    "source": "components/multi_select.go",
+    "pageSource": "ui/multiselect/multiselect.go"
+  },
+  {
+    "id": "native-select",
+    "title": "Native Select",
+    "titleZh": "原生选择器",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Select(\u0026m.choice, choices, nameOf)",
+    "source": "components/native_select.go",
+    "pageSource": "base/select.go"
+  },
+  {
+    "id": "navigation-menu",
+    "title": "Navigation Menu",
+    "titleZh": "导航菜单",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "navigationmenu.View(\"Site\", \u0026m.menu)",
+    "source": "components/navigation_menu.go",
+    "pageSource": "ui/navigationmenu/navigationmenu.go"
+  },
+  {
+    "id": "overflow-list",
+    "title": "Overflow List",
+    "titleZh": "折叠列表",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "m.tools.View(\"Actions\", overflowlist.Spec{Items: m.actions}).FillWidth()",
+    "source": "ui/overflowlist/overflowlist.go",
+    "pageSource": "ui/overflowlist/overflowlist.go"
+  },
+  {
+    "id": "pagination",
+    "title": "Pagination",
+    "titleZh": "分页",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "ui.Pagination(items)",
+    "source": "components/pagination.go",
+    "pageSource": "base/pagination.go"
+  },
+  {
+    "id": "popconfirm",
+    "title": "Popconfirm",
+    "titleZh": "气泡确认",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "m.remove.View(trigger, popconfirm.Spec{Title: \"Remove build-01?\", Danger: true})",
+    "source": "ui/popconfirm/popconfirm.go",
+    "pageSource": "ui/popconfirm/popconfirm.go"
+  },
+  {
+    "id": "popover",
+    "title": "Popover",
+    "titleZh": "浮层",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "ui.Popover(anchor, \u0026m.open, ui.PopoverSpec{Title: \"Details\"}, body)",
+    "source": "components/popover.go",
+    "pageSource": "base/popover.go"
+  },
+  {
+    "id": "progress",
+    "title": "Progress",
+    "titleZh": "进度条",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "ui.Progress(0.6)",
+    "source": "components/progress.go",
+    "pageSource": "base/leaves.go"
+  },
+  {
+    "id": "progress-ring",
+    "title": "Progress Ring",
+    "titleZh": "环形进度",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "ui.Progress(m.done/m.total).Circle().Size(80, 80)",
+    "source": "ui/leaves_paint.go",
+    "pageSource": "ui/leaves_paint.go"
+  },
+  {
+    "id": "questionnaire",
+    "title": "Questionnaire",
+    "titleZh": "问卷",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.questions.View(\"Setup\")",
+    "source": "components/questionnaire.go",
+    "pageSource": "ui/questionnaire/questionnaire.go"
+  },
+  {
+    "id": "radio-group",
+    "title": "Radio Group",
+    "titleZh": "单选组",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.RadioGroup()",
+    "source": "components/radio_group.go",
+    "pageSource": "base/controls.go"
+  },
+  {
+    "id": "rate",
+    "title": "Rate",
+    "titleZh": "评分",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.rate.View(\"Rating\", \u0026m.score)",
+    "source": "ui/rate/rate.go",
+    "pageSource": "ui/rate/rate.go"
+  },
+  {
+    "id": "reorder-grid",
+    "title": "Reorder Grid",
+    "titleZh": "卡片排序",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "m.reorderGrid.View(\"Host order\").FillWidth().Height(220)",
+    "source": "components/reorder_grid.go",
+    "pageSource": "ui/reordergrid/reordergrid.go"
+  },
+  {
+    "id": "reorder-list",
+    "title": "Reorder List",
+    "titleZh": "排序列表",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "items := []string{\"Editor\", \"Terminal\", \"Explorer\"}; m.list.Key = func(i int) int { return i }; ui.List(\u0026m.list, len(items), func(row ui.ListRow) { ui.Text(items[row.Index]).Grow(1) })",
+    "source": "components/reorder_list.go",
+    "pageSource": "base/list_reorder.go"
+  },
+  {
+    "id": "resizable",
+    "title": "Resizable",
+    "titleZh": "分隔器",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "ui.Splitter(\u0026m.splitter)",
+    "source": "components/resizable.go",
+    "pageSource": "base/splitter.go"
+  },
+  {
+    "id": "result",
+    "title": "Result",
+    "titleZh": "结果页",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "result.View(result.Spec{Status: ui.StatusSuccess, Title: \"Done\"}, nil).Fill()",
+    "source": "ui/result/result.go",
+    "pageSource": "ui/result/result.go"
+  },
+  {
+    "id": "scroll-area",
+    "title": "Scroll Area",
+    "titleZh": "滚动区域",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "ui.Scroll().Grow(1).Scrollbars()",
+    "source": "components/scroll_area.go",
+    "pageSource": "base/scroll.go"
+  },
+  {
+    "id": "segmented-control",
+    "title": "Segmented Control",
+    "titleZh": "分段控件",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Choice(\u0026m.view, []string{\"List\", \"Board\", \"Timeline\"}, nil)",
+    "source": "components/segmented_control.go",
+    "pageSource": "base/elements.go"
+  },
+  {
+    "id": "select",
+    "title": "Select",
+    "titleZh": "选择器",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Select(\u0026m.choice, choices, nameOf)",
+    "source": "components/select.go",
+    "pageSource": "base/select.go"
+  },
+  {
+    "id": "select-groups",
+    "title": "Select Groups",
+    "titleZh": "分组选择器",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Select(\u0026m.host, m.hosts, nil, ui.SelectGroups(m.groups))",
+    "source": "base/select.go",
+    "pageSource": "base/select.go"
+  },
+  {
+    "id": "separator",
+    "title": "Separator",
+    "titleZh": "分隔线",
+    "summaryZh": "",
+    "category": "Layout",
+    "pageUsage": "ui.Divider()",
+    "source": "components/separator.go",
+    "pageSource": "base/frame.go"
+  },
+  {
+    "id": "sheet",
+    "title": "Sheet",
+    "titleZh": "侧边面板",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "ui.Drawer(\u0026m.open, \"Details\", ui.DrawerSpec{Side: ui.DrawerRight}, body, footer)",
+    "source": "components/sheet.go",
+    "pageSource": "base/drawer.go"
+  },
+  {
+    "id": "sidebar",
+    "title": "Sidebar",
+    "titleZh": "侧栏",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "sidebar.View(\"Workspace\", \u0026m.sidebar)",
+    "source": "components/sidebar.go",
+    "pageSource": "ui/sidebar/sidebar.go"
+  },
+  {
+    "id": "single-select",
+    "title": "Single Select",
+    "titleZh": "单选选择器",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Select(\u0026m.choice, choices, nameOf)",
+    "source": "components/single_select.go",
+    "pageSource": "base/select.go"
+  },
+  {
+    "id": "skeleton",
+    "title": "Skeleton",
+    "titleZh": "骨架屏",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "skeleton.View(\"Loading\", \u0026m.skeleton).FillWidth()",
+    "source": "components/skeleton.go",
+    "pageSource": "ui/skeleton/skeleton.go"
+  },
+  {
+    "id": "slider",
+    "title": "Slider",
+    "titleZh": "滑块",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Slider(\u0026m.volume).Range(0, 100)",
+    "source": "components/slider.go",
+    "pageSource": "base/slider.go"
+  },
+  {
+    "id": "slider-marks",
+    "title": "Slider Marks",
+    "titleZh": "滑块刻度",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Slider(\u0026m.quality).Range(0, 100).Step(25).Marks(m.marks)",
+    "source": "base/slider.go",
+    "pageSource": "base/slider.go"
+  },
+  {
+    "id": "sonner",
+    "title": "Sonner",
+    "titleZh": "通知堆栈",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "ui.Toasts(\u0026m.toaster)",
+    "source": "components/sonner.go",
+    "pageSource": "base/toast.go"
+  },
+  {
+    "id": "spinner",
+    "title": "Spinner",
+    "titleZh": "旋转指示器",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "ui.Spinner()",
+    "source": "components/spinner.go",
+    "pageSource": "base/leaves.go"
+  },
+  {
+    "id": "split-button",
+    "title": "Split Button",
+    "titleZh": "分离按钮",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "ui.SplitButton(ui.SplitButtonSpec{PrimaryID: primary, Label: \"Run\"})",
+    "source": "components/split_button.go",
+    "pageSource": "base/split_button.go"
+  },
+  {
+    "id": "statistic",
+    "title": "Statistic",
+    "titleZh": "统计数值",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "m.sessions.View(statistic.Spec{Title: \"Active sessions\", Value: m.count, Group: true})",
+    "source": "ui/statistic/statistic.go",
+    "pageSource": "ui/statistic/statistic.go"
+  },
+  {
+    "id": "steps",
+    "title": "Steps",
+    "titleZh": "步骤条",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "steps.View(\"Checkout\", \u0026m.step, steps.Spec{Steps: m.stages, Clickable: true})",
+    "source": "ui/steps/steps.go",
+    "pageSource": "ui/steps/steps.go"
+  },
+  {
+    "id": "switch",
+    "title": "Switch",
+    "titleZh": "开关",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.Switch(\u0026m.enabled, \"Enabled\")",
+    "source": "components/switch.go",
+    "pageSource": "base/controls.go"
+  },
+  {
+    "id": "table",
+    "title": "Table",
+    "titleZh": "表格",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "bills := ui.TableRows{\n    {\"设计系统\", \"已支付\", \"¥ 2,400\"},\n    {\"桌面构建\", \"处理中\", \"¥ 860\"},\n    {\"性能审计\", \"待付款\", \"¥ 1,280\"},\n}\nui.Table(\u0026m.table, ui.TableSpec{\n    Rows: rows, Source: \u0026bills,\n    Columns: []ui.TableColumn{{Title: \"项目\", Width: 112}, {Title: \"状态\", Width: 88}, {Title: \"金额\"}},\n})",
+    "source": "components/table.go",
+    "pageSource": "base/table.go"
+  },
+  {
+    "id": "tabs",
+    "title": "Tabs",
+    "titleZh": "标签页",
+    "summaryZh": "",
+    "category": "Navigation",
+    "pageUsage": "ui.Tabs(\u0026m.tab, tabs, tabLabel)",
+    "source": "components/tabs.go",
+    "pageSource": "base/tabs.go"
+  },
+  {
+    "id": "tag",
+    "title": "Tag",
+    "titleZh": "标签",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "tag.View(\"production\", tag.Spec{Status: ui.StatusSuccess, Closable: true})",
+    "source": "ui/tag/tag.go",
+    "pageSource": "ui/tag/tag.go"
+  },
+  {
+    "id": "textarea",
+    "title": "Textarea",
+    "titleZh": "多行文本",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "ui.TextArea(\u0026m.notes, \"Notes\", \"\")",
+    "source": "components/textarea.go",
+    "pageSource": "base/textarea.go"
+  },
+  {
+    "id": "time-picker",
+    "title": "Time Picker",
+    "titleZh": "时间选择",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.start.View(\"Start\", \u0026m.startAt)",
+    "source": "ui/timepicker/timepicker.go",
+    "pageSource": "ui/timepicker/timepicker.go"
+  },
+  {
+    "id": "timeline",
+    "title": "Timeline",
+    "titleZh": "时间线",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "timeline.View(\"History\", timeline.Spec{Items: m.events, Pending: \"Waiting\"})",
+    "source": "ui/timeline/timeline.go",
+    "pageSource": "ui/timeline/timeline.go"
+  },
+  {
+    "id": "toast",
+    "title": "Toast",
+    "titleZh": "通知",
+    "summaryZh": "",
+    "category": "Feedback",
+    "pageUsage": "ui.Toasts(\u0026m.toaster)",
+    "source": "components/toast.go",
+    "pageSource": "base/toast.go"
+  },
+  {
+    "id": "toggle",
+    "title": "Toggle",
+    "titleZh": "切换按钮",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "ui.Toggle(\u0026m.on, \"Bold\").Outline()",
+    "source": "components/toggle.go",
+    "pageSource": "base/controls.go"
+  },
+  {
+    "id": "toggle-group",
+    "title": "Toggle Group",
+    "titleZh": "切换组",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "m.toggleGroup.View(\"Text alignment\")",
+    "source": "components/toggle_group.go",
+    "pageSource": "ui/togglegroup/togglegroup.go"
+  },
+  {
+    "id": "tooltip",
+    "title": "Tooltip",
+    "titleZh": "提示",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "ui.Button(\"Hover\").Hit(id, \"Hover\").Tooltip(\"Hint\")",
+    "source": "components/tooltip.go",
+    "pageSource": "base/tooltip.go"
+  },
+  {
+    "id": "tour",
+    "title": "Tour",
+    "titleZh": "引导",
+    "summaryZh": "",
+    "category": "Overlays",
+    "pageUsage": "m.tour.View(tour.Spec{Steps: m.steps})",
+    "source": "ui/tour/tour.go",
+    "pageSource": "ui/tour/tour.go"
+  },
+  {
+    "id": "transfer",
+    "title": "Transfer",
+    "titleZh": "穿梭框",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.moves.View(\"Hosts\", transfer.Spec{Items: m.hosts})",
+    "source": "ui/transfer/transfer.go",
+    "pageSource": "ui/transfer/transfer.go"
+  },
+  {
+    "id": "tree",
+    "title": "Tree",
+    "titleZh": "树",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "ui.Tree(\u0026m.tree, len(rows), func(i int) string { return rows[i] }, func(i int) {})",
+    "source": "components/tree.go",
+    "pageSource": "base/tree.go"
+  },
+  {
+    "id": "tree-navigation",
+    "title": "Tree Navigation",
+    "titleZh": "树导航",
+    "summaryZh": "",
+    "category": "Data Display",
+    "pageUsage": "next, action, handled := ui.NavigateTree(items, current, key, pageRows)",
+    "source": "components/tree_navigation.go",
+    "pageSource": "base/tree_navigation.go"
+  },
+  {
+    "id": "typography",
+    "title": "Typography",
+    "titleZh": "文字排版",
+    "summaryZh": "",
+    "category": "Basic",
+    "pageUsage": "ui.Paragraph(text, 0)",
+    "source": "components/typography.go",
+    "pageSource": "base/frame.go"
+  },
+  {
+    "id": "upload",
+    "title": "Upload",
+    "titleZh": "上传",
+    "summaryZh": "",
+    "category": "Forms",
+    "pageUsage": "m.upload.View(\"Attachments\", upload.Spec{Items: m.files, Multiple: true})",
+    "source": "ui/upload/upload.go",
+    "pageSource": "ui/upload/upload.go"
+  }
+]

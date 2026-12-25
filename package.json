@@ -1,0 +1,240 @@
+{
+  "name": "vivav",
+  "displayName": "Vivav — Viva Visual Designer",
+  "description": "Delphi-style visual form designer for the Viva Go GUI framework (RAD Studio-inspired drag & drop designer).",
+  "version": "0.1.2",
+  "publisher": "rarnu",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages",
+    "Visualization"
+  ],
+  "keywords": [
+    "viva",
+    "golang",
+    "gui",
+    "designer",
+    "delphi",
+    "visual"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Vivav builds and runs local Go preview processes to render live form designs."
+    }
+  },
+  "activationEvents": [
+    "onView:vivav.toolPalette",
+    "onView:vivav.inspector",
+    "onView:vivav.structure"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "vivav.formDesigner",
+        "displayName": "Vivav Form Designer",
+        "selector": [
+          {
+            "filenamePattern": "*.form.json"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "vivav",
+          "title": "Vivav",
+          "icon": "media/icon.svg"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "vivavInspectorContainer",
+          "title": "Vivav Object Inspector",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "vivav": [
+        {
+          "id": "vivav.toolPalette",
+          "name": "Tool Palette",
+          "type": "webview"
+        },
+        {
+          "id": "vivav.structure",
+          "name": "Structure"
+        }
+      ],
+      "vivavInspectorContainer": [
+        {
+          "id": "vivav.inspector",
+          "name": "Object Inspector",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "vivav.newForm",
+        "title": "Vivav: New Form...",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "vivav.openDesigner",
+        "title": "Vivav: Open Form Designer",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "vivav.regenerate",
+        "title": "Vivav: Regenerate Form Code",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "vivav.openGoFile",
+        "title": "Vivav: Open Logic File (xxx.go)",
+        "icon": "$(code)"
+      },
+      {
+        "command": "vivav.openFormGoFile",
+        "title": "Vivav: Open Generated UI File (xxx_form.go)",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "vivav.runVivaDev",
+        "title": "Vivav: Run in Native Window (viva dev)",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "vivav.cleanPreviewCache",
+        "title": "Vivav: Clean Preview Cache"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "vivav.openDesigner",
+          "when": "resourceFilename =~ /.*_form\\.go$/ || resourceExtname == .go",
+          "group": "navigation",
+          "icon": "$(layout)"
+        },
+        {
+          "command": "vivav.openGoFile",
+          "when": "resourceFilename =~ /.*\\.form\\.json$/",
+          "group": "navigation",
+          "icon": "$(code)"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "vivav.newForm",
+          "group": "7_modification@20"
+        },
+        {
+          "command": "vivav.openDesigner",
+          "when": "resourceFilename =~ /.*(_form\\.go|\\.form\\.json)$/i",
+          "group": "navigation@30"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Vivav",
+      "properties": {
+        "vivav.go.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to go binary (empty uses PATH or go.goroot)."
+        },
+        "vivav.gofmt.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to gofmt binary."
+        },
+        "vivav.viva.path": {
+          "type": "string",
+          "default": "viva",
+          "description": "Path to viva CLI binary."
+        },
+        "vivav.codegen.autoSync": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically regenerate xxx_form.go when xxx.form.json changes or xxx_form.go is deleted."
+        },
+        "vivav.codegen.debounceMs": {
+          "type": "number",
+          "default": 100,
+          "minimum": 0,
+          "description": "Debounce delay in ms before writing xxx_form.go."
+        },
+        "vivav.preview.debounceMs": {
+          "type": "number",
+          "default": 180,
+          "minimum": 50,
+          "description": "Debounce delay in ms before rebuilding live preview."
+        },
+        "vivav.preview.scale": {
+          "type": "number",
+          "default": 2,
+          "minimum": 1,
+          "description": "Screenshot scale (device pixels per logical pixel)."
+        },
+        "vivav.events.senderMode": {
+          "type": "string",
+          "enum": [
+            "snapshot",
+            "box"
+          ],
+          "default": "snapshot",
+          "description": "Event handler sender parameter mode: snapshot (Sender value struct) or box (ui.Box handle)."
+        },
+        "vivav.design.autoSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save xxx.form.json automatically when designer changes the model."
+        }
+      }
+    },
+    "jsonValidation": [
+      {
+        "fileMatch": "*.form.json",
+        "url": "./schema/form-v1.schema.json"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:contract": "vitest run src/test/contract.test.ts",
+    "package": "vsce package --no-dependencies",
+    "test:integration": "node scripts/run-integration.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/vscode": "^1.106.0",
+    "@vscode/test-electron": "^2.4.1",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rarnu/vivav.git"
+  }
+}

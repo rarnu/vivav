@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Vivav Form Design (v1)",
+  "type": "object",
+  "required": ["schemaVersion", "kind", "go", "window", "layoutMode", "root", "nonVisual", "design"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "form" },
+    "go": {
+      "type": "object",
+      "required": ["package", "fileBase", "structName", "businessModel"],
+      "properties": {
+        "package": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+        "fileBase": { "type": "string", "minLength": 1 },
+        "structName": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9_]*$" },
+        "businessModel": { "type": "string", "description": "用户业务结构体名（嵌入在生成的 Form 结构体里，可留空）" }
+      }
+    },
+    "window": {
+      "type": "object",
+      "required": ["title", "width", "height", "minWidth", "minHeight", "theme", "background"],
+      "properties": {
+        "title": { "type": "string" },
+        "width": { "type": "number", "minimum": 1 },
+        "height": { "type": "number", "minimum": 1 },
+        "minWidth": { "type": "number" },
+        "minHeight": { "type": "number" },
+        "theme": { "enum": ["system", "light", "dark"] },
+        "background": { "type": ["string", "null"] }
+      }
+    },
+    "layoutMode": { "enum": ["absolute", "flow"] },
+    "root": { "$ref": "#/definitions/node" },
+    "nonVisual": { "type": "array", "items": { "$ref": "#/definitions/node" } },
+    "design": {
+      "type": "object",
+      "properties": {
+        "gridSize": { "type": "number", "minimum": 1 },
+        "showGrid": { "type": "boolean" },
+        "snapToGrid": { "type": "boolean" },
+        "showGuides": { "type": "boolean" },
+        "lockedIds": { "type": "array", "items": { "type": "string" } },
+        "activeTabSlotByNode": { "type": "object" }
+      }
+    }
+  },
+  "definitions": {
+    "anchors": {
+      "type": "object",
+      "required": ["left", "top", "right", "bottom"],
+      "properties": {
+        "left": { "type": "boolean" }, "top": { "type": "boolean" },
+        "right": { "type": "boolean" }, "bottom": { "type": "boolean" }
+      }
+    },
+    "layout": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["mode", "left", "top", "width", "height", "rightOffset", "bottomOffset", "anchors"],
+          "properties": {
+            "mode": { "const": "absolute" },
+            "left": { "type": "number" }, "top": { "type": "number" },
+            "width": { "type": "number", "minimum": 1 }, "height": { "type": "number", "minimum": 1 },
+            "rightOffset": { "type": "number" }, "bottomOffset": { "type": "number" },
+            "anchors": { "$ref": "#/definitions/anchors" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["mode"],
+          "properties": {
+            "mode": { "const": "flow" },
+            "width": { "type": ["number", "string"] }, "height": { "type": ["number", "string"] },
+            "grow": { "type": "number" }, "shrink": { "type": "number" },
+            "alignSelf": { "type": "string" }, "margin": { "type": "array" },
+            "colSpan": { "type": "integer", "minimum": 1 }, "rowSpan": { "type": "integer", "minimum": 1 }
+          }
+        }
+      ]
+    },
+    "slotLayout": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["flow", "absolute"] },
+        "direction": { "enum": ["column", "row"] },
+        "width": { "type": ["number", "string"] }, "height": { "type": ["number", "string"] },
+        "grow": { "type": "number" }, "pad": { "type": "number" }, "gap": { "type": "number" },
+        "justify": { "type": "string" }, "items": { "type": "string" }, "scrollable": { "type": "boolean" }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "required": ["id", "layout", "children"],
+      "properties": {
+        "id": { "type": "string" }, "label": { "type": "string" },
+        "layout": { "$ref": "#/definitions/slotLayout" },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/node" } }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "type", "name", "props", "layout", "events"],
+      "properties": {
+        "id": { "type": "string" }, "type": { "type": "string" }, "catalogId": { "type": "string" },
+        "name": { "type": "string" }, "props": { "type": "object" },
+        "layout": { "$ref": "#/definitions/layout" },
+        "events": { "type": "object", "additionalProperties": { "type": "string" } },
+        "slots": { "type": "array", "items": { "$ref": "#/definitions/slot" } }
+      }
+    }
+  }
+}

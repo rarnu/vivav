@@ -1,0 +1,2134 @@
+{
+  "vivaCommit": "6b28f1fd",
+  "boxFuncs": [
+    {
+      "name": "Accordion",
+      "signature": "ui.func(state *AccordionState, items []AccordionItem) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "ActionButton",
+      "signature": "ui.func(a Action) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Badge",
+      "signature": "ui.func(Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Bubble",
+      "signature": "ui.func(text string, variant BubbleVariant) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Button",
+      "signature": "ui.func(Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "ButtonBase",
+      "signature": "ui.func(Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Checkbox",
+      "signature": "ui.func(Value *bool, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "CheckboxBase",
+      "signature": "ui.func(Value *bool, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Choice",
+      "signature": "ui.func[T comparable](Value *T, choices []T, Label func(T) string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Collapsible",
+      "signature": "ui.func(state *CollapsibleState, title string, content func()) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "ColorPicker",
+      "signature": "ui.func(state *ColorPickerState, Color *Color, Label string, opts ...Option) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "ColorSwatch",
+      "signature": "ui.func(Color Color, selected bool, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Column",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Combobox",
+      "signature": "ui.func[T comparable](Value *T, choices []T, nameOf func(T) string, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Container",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Control",
+      "signature": "ui.func(Label string, h *Handlers) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "CustomLayout",
+      "signature": "ui.func(layout Layout) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Dialog",
+      "signature": "ui.func(spec DialogSpec) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "DisclosureBase",
+      "signature": "ui.func(Value *bool, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Divider",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Flow",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "FocusBind",
+      "signature": "ui.func[T comparable](Box Box, field *T, Value T) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "FormField",
+      "signature": "ui.func(state *FormFieldState, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Grid",
+      "signature": "ui.func(minCell float32) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Icon",
+      "signature": "ui.func(icon gfx.Icon) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Image",
+      "signature": "ui.func(bitmap gfx.Bitmap) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Kbd",
+      "signature": "ui.func(keys ...string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Label",
+      "signature": "ui.func(Text string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "List",
+      "signature": "ui.func(state *ListState, n int, row func(ListRow)) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Memo",
+      "signature": "ui.func(fn func()) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "MemoOn",
+      "signature": "ui.func[V comparable](value V, fn func()) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Overlay",
+      "signature": "ui.func(spec OverlaySpec) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Pagination",
+      "signature": "ui.func(Items []PaginationItem) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Paragraph",
+      "signature": "ui.func(Value string, MaxLines int) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Progress",
+      "signature": "ui.func(fraction float32) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Radio",
+      "signature": "ui.func[T comparable](Value *T, option T, Label string, opts ...Option) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "RadioBase",
+      "signature": "ui.func[T comparable](Value *T, option T, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "RadioGroup",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "RangeSlider",
+      "signature": "ui.func(state *RangeSliderState) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Row",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Scroll",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "ScrollAt",
+      "signature": "ui.func(offset float32) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Select",
+      "signature": "ui.func[T comparable](Value *T, choices []T, Label func(T) string, opts ...Option) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "SelectBase",
+      "signature": "ui.func[T comparable](Value *T, choices []T, Label func(T) string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Slider",
+      "signature": "ui.func(state *SliderState) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "SliderBase",
+      "signature": "ui.func(state *SliderState) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Slot",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Spacer",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Spinner",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "SplitButton",
+      "signature": "ui.func(spec SplitButtonSpec) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Splitter",
+      "signature": "ui.func(state *SplitterState) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Stack",
+      "signature": "ui.func() Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Switch",
+      "signature": "ui.func(Value *bool, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "SwitchBase",
+      "signature": "ui.func(Value *bool, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "TabBase",
+      "signature": "ui.func[T comparable](Value *T, tab T, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Table",
+      "signature": "ui.func(state *TableState, spec TableSpec) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Tabs",
+      "signature": "ui.func[T comparable](Value *T, tabs []T, Label func(T) string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Text",
+      "signature": "ui.func(Value string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "TextArea",
+      "signature": "ui.func[T TextValue](Value T, Label, placeholder string, opts ...Option) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "TextField",
+      "signature": "ui.func[T TextValue](Value T, Label, placeholder string, opts ...Option) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "TextFieldBase",
+      "signature": "ui.func[T TextValue](Value T, Label, placeholder string, opts ...Option) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "TextSelectionArea",
+      "signature": "ui.func(state *TextSelectionState) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Textf",
+      "signature": "ui.func(format string, args ...any) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Toggle",
+      "signature": "ui.func(Value *bool, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "ToggleBase",
+      "signature": "ui.func(Value *bool, Label string) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Tree",
+      "signature": "ui.func(state *TreeState, n int, Label func(i int) string, Content func(i int)) Box",
+      "doc": "",
+      "result": "Box"
+    },
+    {
+      "name": "Wrap",
+      "signature": "ui.func(Value string) Box",
+      "doc": "",
+      "result": "Box"
+    }
+  ],
+  "otherFuncs": [
+    {
+      "name": "Actions",
+      "signature": "ui.func(actions ...Action) bool",
+      "doc": "",
+      "result": "bool"
+    },
+    {
+      "name": "After",
+      "signature": "ui.func(fn func())",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "AlertDialog",
+      "signature": "ui.func(open *bool, spec AlertDialogSpec) bool",
+      "doc": "",
+      "result": "bool"
+    },
+    {
+      "name": "AtLeast",
+      "signature": "ui.func(bp Breakpoint) bool",
+      "doc": "",
+      "result": "bool"
+    },
+    {
+      "name": "BindIconHover",
+      "signature": "ui.func(state *base.IconHoverState, ID gfx.ID) IconHover",
+      "doc": "",
+      "result": "IconHover"
+    },
+    {
+      "name": "Canvas",
+      "signature": "ui.func() *gfx.Canvas",
+      "doc": "",
+      "result": "*gfx.Canvas"
+    },
+    {
+      "name": "ComboKey",
+      "signature": "ui.func(Value string) (index int, isKey bool)",
+      "doc": "",
+      "result": "multi"
+    },
+    {
+      "name": "ContextMenu",
+      "signature": "ui.func(target Box, body func(*MenuItems))",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "ContextMenuAt",
+      "signature": "ui.func(target Box, open *bool, at gfx.Point, body func(*MenuItems))",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "CurrentFrame",
+      "signature": "ui.func() *Frame",
+      "doc": "",
+      "result": "*Frame"
+    },
+    {
+      "name": "CurrentPage",
+      "signature": "ui.func() *Page",
+      "doc": "",
+      "result": "*Page"
+    },
+    {
+      "name": "DarkTheme",
+      "signature": "ui.func() Theme",
+      "doc": "",
+      "result": "Theme"
+    },
+    {
+      "name": "Derived",
+      "signature": "ui.func[T comparable](fn func() T) *Computed[T]",
+      "doc": "",
+      "result": "*Computed[T]"
+    },
+    {
+      "name": "Drag",
+      "signature": "ui.func(state *DragState)",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "Drawer",
+      "signature": "ui.func(open *bool, title string, spec DrawerSpec, body, footer func()) bool",
+      "doc": "",
+      "result": "bool"
+    },
+    {
+      "name": "Each",
+      "signature": "ui.func[T comparable, K comparable](items []T, key func(T) K, row func(T))",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "Effect",
+      "signature": "ui.func[T any, K comparable](state *EffectState[T, K], key K)",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "Fields",
+      "signature": "ui.func(fields ...*Field) func(window.TextInputContext) *window.TextInput",
+      "doc": "",
+      "result": "func(window.TextInputContext) *window.TextInput"
+    },
+    {
+      "name": "FilePath",
+      "signature": "ui.func(file gfx.FileDropFile) string",
+      "doc": "",
+      "result": "string"
+    },
+    {
+      "name": "FocusedValue",
+      "signature": "ui.func[T comparable](field *T) T",
+      "doc": "",
+      "result": "T"
+    },
+    {
+      "name": "ID",
+      "signature": "ui.func() gfx.ID",
+      "doc": "",
+      "result": "gfx.ID"
+    },
+    {
+      "name": "InstallPainters",
+      "signature": "ui.func()",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "Key",
+      "signature": "ui.func(key string)",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "KeyInt",
+      "signature": "ui.func(key int)",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "LayoutScrollArea",
+      "signature": "ui.func(bounds gfx.Rect, content gfx.Size, layout ScrollAreaLayout) ScrollAreaGeometry",
+      "doc": "",
+      "result": "ScrollAreaGeometry"
+    },
+    {
+      "name": "LightTheme",
+      "signature": "ui.func() Theme",
+      "doc": "",
+      "result": "Theme"
+    },
+    {
+      "name": "MaxLength",
+      "signature": "ui.func(n int) Option",
+      "doc": "",
+      "result": "Option"
+    },
+    {
+      "name": "MemoCheck",
+      "signature": "ui.func(on bool)",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "Menu",
+      "signature": "ui.func(Anchor Box, open *bool, body func(*MenuItems))",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "MenuAt",
+      "signature": "ui.func(open *bool, anchor Rect, body func(*MenuItems))",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "Modal",
+      "signature": "ui.func(open *bool, title string, spec ModalSpec, body, footer func()) bool",
+      "doc": "",
+      "result": "bool"
+    },
+    {
+      "name": "NavigateTree",
+      "signature": "ui.func(items []TreeNavigationItem, current int, key gfx.Key, pageRows int) (int, TreeNavigationAction, bool)",
+      "doc": "",
+      "result": "multi"
+    },
+    {
+      "name": "NewAccordionState",
+      "signature": "ui.func(n int) *AccordionState",
+      "doc": "",
+      "result": "*AccordionState"
+    },
+    {
+      "name": "NewEffect",
+      "signature": "ui.func[T any, K comparable](run func(context.Context) (T, error)) *EffectState[T, K]",
+      "doc": "",
+      "result": "*EffectState[T, K]"
+    },
+    {
+      "name": "NewEffectKeyed",
+      "signature": "ui.func[T any, K comparable](run func(context.Context, K) (T, error)) *EffectState[T, K]",
+      "doc": "",
+      "result": "*EffectState[T, K]"
+    },
+    {
+      "name": "NewPage",
+      "signature": "ui.func(config PageConfig) *Page",
+      "doc": "",
+      "result": "*Page"
+    },
+    {
+      "name": "NewRangeSliderState",
+      "signature": "ui.func(low, high float32) *RangeSliderState",
+      "doc": "",
+      "result": "*RangeSliderState"
+    },
+    {
+      "name": "PageBounds",
+      "signature": "ui.func() Rect",
+      "doc": "",
+      "result": "Rect"
+    },
+    {
+      "name": "PageTheme",
+      "signature": "ui.func() *Theme",
+      "doc": "",
+      "result": "*Theme"
+    },
+    {
+      "name": "Part",
+      "signature": "ui.func(Name string)",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "Popover",
+      "signature": "ui.func(Anchor Box, open *bool, spec PopoverSpec, body func()) bool",
+      "doc": "",
+      "result": "bool"
+    },
+    {
+      "name": "PopupLayer",
+      "signature": "ui.func(layer uint16)",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "RGB",
+      "signature": "ui.func(red, green, blue uint8) Color",
+      "doc": "",
+      "result": "Color"
+    },
+    {
+      "name": "RGBA",
+      "signature": "ui.func(red, green, blue uint8, alpha float32) Color",
+      "doc": "",
+      "result": "Color"
+    },
+    {
+      "name": "SelectAllOnFocus",
+      "signature": "ui.func() Option",
+      "doc": "",
+      "result": "Option"
+    },
+    {
+      "name": "SelectGroups",
+      "signature": "ui.func(groups []SelectGroup) Option",
+      "doc": "",
+      "result": "Option"
+    },
+    {
+      "name": "SetClipboardText",
+      "signature": "ui.func(text string) error",
+      "doc": "",
+      "result": "error"
+    },
+    {
+      "name": "Shortcut",
+      "signature": "ui.func(modifiers gfx.Modifiers, key string) bool",
+      "doc": "",
+      "result": "bool"
+    },
+    {
+      "name": "ShowCount",
+      "signature": "ui.func() Option",
+      "doc": "",
+      "result": "Option"
+    },
+    {
+      "name": "SizeClass",
+      "signature": "ui.func() Breakpoint",
+      "doc": "",
+      "result": "Breakpoint"
+    },
+    {
+      "name": "State",
+      "signature": "ui.func[T any](Name string) *T",
+      "doc": "",
+      "result": "*T"
+    },
+    {
+      "name": "TitlebarInsets",
+      "signature": "ui.func() (leading, trailing float32)",
+      "doc": "",
+      "result": "multi"
+    },
+    {
+      "name": "Toasts",
+      "signature": "ui.func(t *Toaster)",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "WatchAnchor",
+      "signature": "ui.func(anchor Box, close func())",
+      "doc": "",
+      "result": ""
+    },
+    {
+      "name": "Width",
+      "signature": "ui.func(n float32) Breakpoint",
+      "doc": "",
+      "result": "Breakpoint"
+    },
+    {
+      "name": "WithID",
+      "signature": "ui.func(id gfx.ID) Option",
+      "doc": "",
+      "result": "Option"
+    },
+    {
+      "name": "WithoutEditMenu",
+      "signature": "ui.func() Option",
+      "doc": "",
+      "result": "Option"
+    }
+  ],
+  "subpackages": [
+    {
+      "package": "alert",
+      "importPath": "github.com/vivaui/viva/ui/alert",
+      "catalogIds": [
+        "alert"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Alert"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Alert",
+          "doc": "",
+          "result": "*Alert"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "anchor",
+      "importPath": "github.com/vivaui/viva/ui/anchor",
+      "catalogIds": [
+        "anchor"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Anchor"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Anchor",
+          "doc": "",
+          "result": "*Anchor"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "aspectratio",
+      "importPath": "github.com/vivaui/viva/ui/aspectratio",
+      "catalogIds": [
+        "aspect-ratio"
+      ],
+      "entryPoints": [
+        {
+          "name": "New",
+          "signature": "func() *Box",
+          "doc": "",
+          "result": "*Box"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, box *Box, content func()) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "attachment",
+      "importPath": "github.com/vivaui/viva/ui/attachment",
+      "catalogIds": [
+        "attachment"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Card"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Group"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Card",
+          "doc": "",
+          "result": "*Card"
+        },
+        {
+          "name": "NewGroup",
+          "signature": "func() *Group",
+          "doc": "",
+          "result": "*Group"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "autocomplete",
+      "importPath": "github.com/vivaui/viva/ui/autocomplete",
+      "catalogIds": [
+        "autocomplete"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(field *ui.Field, label, placeholder string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Autocomplete"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Autocomplete",
+          "doc": "",
+          "result": "*Autocomplete"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "avatar",
+      "importPath": "github.com/vivaui/viva/ui/avatar",
+      "catalogIds": [
+        "avatar"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Group"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*State"
+        },
+        {
+          "name": "New",
+          "signature": "func() *State",
+          "doc": "",
+          "result": "*State"
+        },
+        {
+          "name": "NewGroup",
+          "signature": "func() *Group",
+          "doc": "",
+          "result": "*Group"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "avatareditor",
+      "importPath": "github.com/vivaui/viva/ui/avatareditor",
+      "catalogIds": [
+        "avatar-editor"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Editor"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, editor *Editor) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "breadcrumb",
+      "importPath": "github.com/vivaui/viva/ui/breadcrumb",
+      "catalogIds": [
+        "breadcrumb"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Breadcrumb"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Breadcrumb",
+          "doc": "",
+          "result": "*Breadcrumb"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "buttongroup",
+      "importPath": "github.com/vivaui/viva/ui/buttongroup",
+      "catalogIds": [
+        "button-group"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Group"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Group",
+          "doc": "",
+          "result": "*Group"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "calendar",
+      "importPath": "github.com/vivaui/viva/ui/calendar",
+      "catalogIds": [
+        "calendar"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, calendar *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "card",
+      "importPath": "github.com/vivaui/viva/ui/card",
+      "catalogIds": [
+        "card"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec, body func()) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "carousel",
+      "importPath": "github.com/vivaui/viva/ui/carousel",
+      "catalogIds": [
+        "carousel"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, carousel *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "chart",
+      "importPath": "github.com/vivaui/viva/ui/chart",
+      "catalogIds": [
+        "chart",
+        "chart-area",
+        "chart-bar",
+        "chart-downsample"
+      ],
+      "entryPoints": [
+        {
+          "name": "ContainerView",
+          "signature": "func(label string, container *Container) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, chart *AreaChartView) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "codeeditor",
+      "importPath": "github.com/vivaui/viva/ui/codeeditor",
+      "catalogIds": [
+        "code-diff",
+        "code-editor",
+        "code-merge"
+      ],
+      "entryPoints": [
+        {
+          "name": "CanvasView",
+          "signature": "func(label string, canvas *Canvas) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        },
+        {
+          "name": "DiffView",
+          "signature": "func(label string, diff *Diff) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        },
+        {
+          "name": "FindBarView",
+          "signature": "func(label string, bar *FindBar) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        },
+        {
+          "name": "MergeView",
+          "signature": "func(label string, merge *Merge) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        },
+        {
+          "name": "New",
+          "signature": "func(document *text.Editor) *Editor",
+          "doc": "",
+          "result": "*Editor"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, editor *Editor) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "columnresize",
+      "importPath": "github.com/vivaui/viva/ui/columnresize",
+      "catalogIds": [
+        "column-resize"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, columns *Columns) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "command",
+      "importPath": "github.com/vivaui/viva/ui/command",
+      "catalogIds": [
+        "command"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*State"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, command *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "comment",
+      "importPath": "github.com/vivaui/viva/ui/comment",
+      "catalogIds": [
+        "comment"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "datepicker",
+      "importPath": "github.com/vivaui/viva/ui/datepicker",
+      "catalogIds": [
+        "date-picker"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, value *time.Time) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*DatePicker"
+        },
+        {
+          "name": "New",
+          "signature": "func() *DatePicker",
+          "doc": "",
+          "result": "*DatePicker"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "descriptions",
+      "importPath": "github.com/vivaui/viva/ui/descriptions",
+      "catalogIds": [
+        "descriptions"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "divider",
+      "importPath": "github.com/vivaui/viva/ui/divider",
+      "catalogIds": [
+        "labeled-divider"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "editabletabs",
+      "importPath": "github.com/vivaui/viva/ui/editabletabs",
+      "catalogIds": [
+        "editable-tabs"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, active *int, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*EditableTabs"
+        },
+        {
+          "name": "New",
+          "signature": "func() *EditableTabs",
+          "doc": "",
+          "result": "*EditableTabs"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "empty",
+      "importPath": "github.com/vivaui/viva/ui/empty",
+      "catalogIds": [
+        "empty"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec, actions func()) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "hierarchypicker",
+      "importPath": "github.com/vivaui/viva/ui/hierarchypicker",
+      "catalogIds": [],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Picker"
+        },
+        {
+          "name": "New",
+          "signature": "func(state *State) *Picker",
+          "doc": "",
+          "result": "*Picker"
+        },
+        {
+          "name": "NewState",
+          "signature": "func(options []string) *State",
+          "doc": "",
+          "result": "*State"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "hovercard",
+      "importPath": "github.com/vivaui/viva/ui/hovercard",
+      "catalogIds": [
+        "hover-card"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, card *Card) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "image",
+      "importPath": "github.com/vivaui/viva/ui/image",
+      "catalogIds": [
+        "image-view"
+      ],
+      "entryPoints": [
+        {
+          "name": "New",
+          "signature": "func() *State",
+          "doc": "",
+          "result": "*State"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, image *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "imagepreview",
+      "importPath": "github.com/vivaui/viva/ui/imagepreview",
+      "catalogIds": [
+        "image-preview"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec)",
+          "doc": "",
+          "result": "",
+          "recv": "*Preview"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Preview",
+          "doc": "",
+          "result": "*Preview"
+        }
+      ],
+      "hasVisual": false
+    },
+    {
+      "package": "indicator",
+      "importPath": "github.com/vivaui/viva/ui/indicator",
+      "catalogIds": [
+        "indicator"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec, child func()) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "inputgroup",
+      "importPath": "github.com/vivaui/viva/ui/inputgroup",
+      "catalogIds": [
+        "input-group"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Group"
+        },
+        {
+          "name": "New",
+          "signature": "func(field *ui.Field) *Group",
+          "doc": "",
+          "result": "*Group"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "inputnumber",
+      "importPath": "github.com/vivaui/viva/ui/inputnumber",
+      "catalogIds": [
+        "input-number"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, value *float64) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*InputNumber"
+        },
+        {
+          "name": "New",
+          "signature": "func() *InputNumber",
+          "doc": "",
+          "result": "*InputNumber"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "inputotp",
+      "importPath": "github.com/vivaui/viva/ui/inputotp",
+      "catalogIds": [
+        "input-otp"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*State"
+        },
+        {
+          "name": "New",
+          "signature": "func() *State",
+          "doc": "",
+          "result": "*State"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "inputtag",
+      "importPath": "github.com/vivaui/viva/ui/inputtag",
+      "catalogIds": [
+        "input-tag"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, tags []string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*InputTag"
+        },
+        {
+          "name": "New",
+          "signature": "func() *InputTag",
+          "doc": "",
+          "result": "*InputTag"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "markdown",
+      "importPath": "github.com/vivaui/viva/ui/markdown",
+      "catalogIds": [
+        "markdown"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, state *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "marker",
+      "importPath": "github.com/vivaui/viva/ui/marker",
+      "catalogIds": [
+        "marker"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*State"
+        },
+        {
+          "name": "New",
+          "signature": "func() *State",
+          "doc": "",
+          "result": "*State"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, marker *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "mentions",
+      "importPath": "github.com/vivaui/viva/ui/mentions",
+      "catalogIds": [
+        "mentions"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(field *ui.Field, label, placeholder string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Mentions"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Mentions",
+          "doc": "",
+          "result": "*Mentions"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "menubar",
+      "importPath": "github.com/vivaui/viva/ui/menubar",
+      "catalogIds": [
+        "menubar"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*State"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, bar *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "message",
+      "importPath": "github.com/vivaui/viva/ui/message",
+      "catalogIds": [
+        "message"
+      ],
+      "entryPoints": [
+        {
+          "name": "New",
+          "signature": "func() Row",
+          "doc": "",
+          "result": "Row"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, message Row) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "messagescroller",
+      "importPath": "github.com/vivaui/viva/ui/messagescroller",
+      "catalogIds": [
+        "message-scroller"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, scroller *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "metriccard",
+      "importPath": "github.com/vivaui/viva/ui/metriccard",
+      "catalogIds": [
+        "metric-card"
+      ],
+      "entryPoints": [
+        {
+          "name": "New",
+          "signature": "func() Metric",
+          "doc": "",
+          "result": "Metric"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, metric Metric) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "multiselect",
+      "importPath": "github.com/vivaui/viva/ui/multiselect",
+      "catalogIds": [
+        "multi-select"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Picker"
+        },
+        {
+          "name": "New",
+          "signature": "func(state *base.MultiSelectState) *Picker",
+          "doc": "",
+          "result": "*Picker"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "navigationmenu",
+      "importPath": "github.com/vivaui/viva/ui/navigationmenu",
+      "catalogIds": [
+        "navigation-menu"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*State"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, menu *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "overflowlist",
+      "importPath": "github.com/vivaui/viva/ui/overflowlist",
+      "catalogIds": [
+        "overflow-list"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*OverflowList"
+        },
+        {
+          "name": "New",
+          "signature": "func() *OverflowList",
+          "doc": "",
+          "result": "*OverflowList"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "overflowtext",
+      "importPath": "github.com/vivaui/viva/ui/overflowtext",
+      "catalogIds": [],
+      "entryPoints": [
+        {
+          "name": "New",
+          "signature": "func() *Reveal",
+          "doc": "",
+          "result": "*Reveal"
+        }
+      ],
+      "hasVisual": false
+    },
+    {
+      "package": "pagination",
+      "importPath": "github.com/vivaui/viva/ui/pagination",
+      "catalogIds": [],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, state *State, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "popconfirm",
+      "importPath": "github.com/vivaui/viva/ui/popconfirm",
+      "catalogIds": [
+        "popconfirm"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(anchor ui.Box, spec Spec)",
+          "doc": "",
+          "result": "",
+          "recv": "*Popconfirm"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Popconfirm",
+          "doc": "",
+          "result": "*Popconfirm"
+        }
+      ],
+      "hasVisual": false
+    },
+    {
+      "package": "questionnaire",
+      "importPath": "github.com/vivaui/viva/ui/questionnaire",
+      "catalogIds": [
+        "questionnaire"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*State"
+        },
+        {
+          "name": "New",
+          "signature": "func() *State",
+          "doc": "",
+          "result": "*State"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "rate",
+      "importPath": "github.com/vivaui/viva/ui/rate",
+      "catalogIds": [
+        "rate"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, score *float32) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Rate"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Rate",
+          "doc": "",
+          "result": "*Rate"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "reordergrid",
+      "importPath": "github.com/vivaui/viva/ui/reordergrid",
+      "catalogIds": [
+        "reorder-grid"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Grid"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, grid *Grid) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "result",
+      "importPath": "github.com/vivaui/viva/ui/result",
+      "catalogIds": [
+        "result"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec, actions func()) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "sidebar",
+      "importPath": "github.com/vivaui/viva/ui/sidebar",
+      "catalogIds": [
+        "sidebar"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*State"
+        },
+        {
+          "name": "New",
+          "signature": "func() *State",
+          "doc": "",
+          "result": "*State"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, sidebar *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "skeleton",
+      "importPath": "github.com/vivaui/viva/ui/skeleton",
+      "catalogIds": [
+        "skeleton"
+      ],
+      "entryPoints": [
+        {
+          "name": "New",
+          "signature": "func() *State",
+          "doc": "",
+          "result": "*State"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, skeleton *State) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "statistic",
+      "importPath": "github.com/vivaui/viva/ui/statistic",
+      "catalogIds": [
+        "statistic"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Statistic"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Statistic",
+          "doc": "",
+          "result": "*Statistic"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "steps",
+      "importPath": "github.com/vivaui/viva/ui/steps",
+      "catalogIds": [
+        "steps"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, current *int, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "tag",
+      "importPath": "github.com/vivaui/viva/ui/tag",
+      "catalogIds": [
+        "tag"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) Result",
+          "doc": "",
+          "result": "Result"
+        }
+      ],
+      "hasVisual": false
+    },
+    {
+      "package": "textview",
+      "importPath": "github.com/vivaui/viva/ui/textview",
+      "catalogIds": [],
+      "entryPoints": [
+        {
+          "name": "Declare",
+          "signature": "func(spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*View"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "timeline",
+      "importPath": "github.com/vivaui/viva/ui/timeline",
+      "catalogIds": [
+        "timeline"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "timepicker",
+      "importPath": "github.com/vivaui/viva/ui/timepicker",
+      "catalogIds": [
+        "time-picker"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, value *Value) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*TimePicker"
+        },
+        {
+          "name": "New",
+          "signature": "func() *TimePicker",
+          "doc": "",
+          "result": "*TimePicker"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "togglegroup",
+      "importPath": "github.com/vivaui/viva/ui/togglegroup",
+      "catalogIds": [
+        "toggle-group"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Group"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Group",
+          "doc": "",
+          "result": "*Group"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "tour",
+      "importPath": "github.com/vivaui/viva/ui/tour",
+      "catalogIds": [
+        "tour"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(spec Spec)",
+          "doc": "",
+          "result": "",
+          "recv": "*Tour"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Tour",
+          "doc": "",
+          "result": "*Tour"
+        }
+      ],
+      "hasVisual": false
+    },
+    {
+      "package": "transfer",
+      "importPath": "github.com/vivaui/viva/ui/transfer",
+      "catalogIds": [
+        "transfer"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Transfer"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Transfer",
+          "doc": "",
+          "result": "*Transfer"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "typography",
+      "importPath": "github.com/vivaui/viva/ui/typography",
+      "catalogIds": [
+        "expandable-text"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(value string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Text"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Text",
+          "doc": "",
+          "result": "*Text"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "upload",
+      "importPath": "github.com/vivaui/viva/ui/upload",
+      "catalogIds": [
+        "upload"
+      ],
+      "entryPoints": [
+        {
+          "name": "View",
+          "signature": "func(label string, spec Spec) ui.Box",
+          "doc": "",
+          "result": "ui.Box",
+          "recv": "*Upload"
+        },
+        {
+          "name": "New",
+          "signature": "func() *Upload",
+          "doc": "",
+          "result": "*Upload"
+        }
+      ],
+      "hasVisual": true
+    },
+    {
+      "package": "validate",
+      "importPath": "github.com/vivaui/viva/ui/validate",
+      "catalogIds": [],
+      "entryPoints": null,
+      "hasVisual": false
+    },
+    {
+      "package": "video",
+      "importPath": "github.com/vivaui/viva/ui/video",
+      "catalogIds": [],
+      "entryPoints": [
+        {
+          "name": "NewAPNGDecoder",
+          "signature": "func(data []byte) (Decoder, error)",
+          "doc": "",
+          "result": "Decoder"
+        },
+        {
+          "name": "NewDecoder",
+          "signature": "func(d Decoder) *Player",
+          "doc": "",
+          "result": "*Player"
+        },
+        {
+          "name": "NewGIFDecoder",
+          "signature": "func(data []byte) (Decoder, error)",
+          "doc": "",
+          "result": "Decoder"
+        },
+        {
+          "name": "View",
+          "signature": "func(label string, p *Player) ui.Box",
+          "doc": "",
+          "result": "ui.Box"
+        }
+      ],
+      "hasVisual": true
+    }
+  ],
+  "boxFuncCount": 67,
+  "baseFuncNames": [
+    "ButtonBase",
+    "CheckboxBase",
+    "DisclosureBase",
+    "RadioBase",
+    "SelectBase",
+    "SliderBase",
+    "SwitchBase",
+    "TabBase",
+    "TextFieldBase",
+    "ToggleBase"
+  ]
+}
