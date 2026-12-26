@@ -6,13 +6,19 @@
 
 ## 主要特性（当前实现）
 
+- **AST 驱动的组件元数据管线（新增）**
+  - 提取器位于 `tools/extract-meta/`（Go 标准 `go/types` + `golang.org/x/tools/go/packages`），解析 Viva 的 `pageUsage` 精确入口表达式、`Component` 中文摘要、`Spec`/状态结构体字段与常量枚举、句柄 `New()` 与 fluent 链式方法、`Option` 构造器以及各类事件方法（含 `(T, bool)` 多返回解包、`tag.Result` 非标准返回解包、`Reorder` 闭包回调桥接）。
+  - 生成纯数据 `src/core/registry/generated/viva-meta.json`，运行时由通用适配器实例化为 `ControlSpec`。**Viva 新增控件或字段时无需逐一手写 TS 属性映射**：执行 `npm run extract:meta`（或 VS Code 命令 **“Vivav: 重新同步 Viva 组件元数据 (AST)”**，支持配置 `vivav.viva.sourcePath`）即可重新解析并热刷新组件面板与属性/事件规则。
+  - `PropertySpec` 支持 `objectList` 结构化子项编辑器（Inspector 内增删、上下移、展开子字段编辑）与 `dependsOn` 条件显隐；`Accordion` 动态面板槽使用稳定 `_key` 键控 id，删除/移动面板时槽内子控件树不串位。
+  - `List` 精细化：默认带清晰的主题选中高亮（`Selection` 蓝带铺满整行，可选官网 `Accent` 柔灰、`Muted`、自定义颜色或关闭）、行高与圆角配置、初始选中行；支持 `items` 行数据数组、`row` 共享行模板槽（行内 Text 开启 `bindRowData` 绑定 `m.<state>Rows[row.Index]`）、`rowPadX/rowGap/rowItems/noTypeahead/rowWidth/multiSelect` 属性、`change`/`submit`（解包行号进 `Sender.Index`）/`reorder` 事件，以及行模板内子控件事件自动携带 `Sender.Index = row.Index`。`Table` 支持列定义 `objectList`、多选/勾选列 Selection 初始化、初始选中行、默认「选中蓝带 + 左侧指示条」叠加高亮（可选自定义色或仅默认样式）与行/列头点击事件；`Tree` 在 `Node` 中自动绑定真实选中态 `ListState.Chosen(i)` 并使用主题选中色高亮（可选自定义色），自动维护分支 `Expanded` 展开状态与可见行映射使箭头折叠/展开开箱可用，`Sender` 新增 `Text`/`Value` 字段保持 `xxx.go` 零额外 import。
+
 - **RAD Studio 风格工作台**
   - 左侧主侧边栏：`Tool Palette`（工具箱）+ `Structure`（控件结构树）。
   - 中间编辑器标签：`*.form.json` 自定义设计画布（真实 Viva 离屏渲染像素 + 选择框/8 手柄/参考线/标尺网格/面包屑/浮层托盘）。
   - 右侧次级侧边栏（VS Code `^1.106.0` 的 `secondarySidebar`）：`Object Inspector`（`Properties` / `Events` 双页签）。
 - **工具箱双视图与全量原语**
   - `功能分类`（默认，10 个分组）：包含 `Row/Column/Stack/Flow/Grid/Container/Scroll/Overlay` 布局容器、`Card`、基础文本/图标/按钮、表单控件、全部 **10 个实际导出的 `*Base`**、子包控件与高级构建块。
-  - `官网分类`：严格展示 Viva 官网 7 组共 **116** 个条目。
+  - `官网分类`：严格展示 Viva 官网 7 组共 **116** 个条目。除原生规格外，其余页面级控件由 **AST + `go/types` 元数据提取器**自动从 Viva 源码与官方 `internal/componentdemo` 示例生成属性、事件、子槽和枚举选项，不再回退成卡片模板。
   - 容器与控件一样支持 `draggable` 直接拖到画布空白处或嵌套拖进已有容器/Card/Tab 页/Modal body；也有双击、`+` 按钮、点击放置等快捷入口。
 - **三文件严格隔离模型**
   - `xxx.form.json`：唯一设计源（支持自由绝对定位 + `Anchors` 锚点，以及流式 `flow` 槽布局和多槽嵌套 `slots`）。
@@ -109,6 +115,6 @@ go run . -viva /path/to/viva -out ../../src/core/registry/generated -commit <sha
 ## 测试覆盖说明
 
 - `src/test/codegen.test.ts`：116 项与 7 分组计数、67 个 `ui.Box` 构造函数零遗漏门禁、16 种锚点映射、代码生成幂等、模型命令与嵌套防环/深拷贝、Go 词法扫描与事件桩幂等。
-- `src/test/contract.test.ts`：把**每一个 `ControlSpec`**（默认与非默认属性两套、全部事件绑定）在临时模块中生成代码，真实执行 `gofmt`、`go build`、`viva vet`、离屏 Metal/CPU 渲染与模拟点击（`snapshot` 和 `box` 两种 Sender 模式）。
+- `src/test/contract.test.ts`：把**每一个已上架 `ControlSpec`**（含 AST 自动生成的元数据规格，默认与非默认属性两套、全部事件绑定）在临时模块中生成代码，真实执行 `gofmt`、`go build`、`viva vet`、离屏渲染与模拟点击，并在 `-tags 'vivahead dev'` 下再跑一遍以启用 Viva `attrcheck` 属性白名单检查。`src/test/meta.test.ts` 覆盖 116 项无 Card 回退、List 行模板/事件、Accordion 键控槽保序和“新增元数据字段零 TS 映射”测试。
 - `src/test/preview.test.ts`：`PreviewEngine` 真实构建 `package main`（overlay 虚拟主入口）与非 `main` 包（runner 包），通过 socket 驱动点击执行业务代码、热更新属性重建换帧、布局体检与进程回收。
 - `scripts/run-integration.mjs`：在真实 VS Code 扩展宿主中验证自定义编辑器打开、三视图解析、UI 生成不改 `xxx.go`、事件桩生成/跳转/不重复、Undo/Redo、删除 `xxx_form.go` 自动重建以及预览出帧后点击执行业务方法。

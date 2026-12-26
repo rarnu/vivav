@@ -17,16 +17,7 @@ export function defaultPropsOf(spec: ControlSpec, presetProps?: Record<string, u
 export function createSlotsForNode(spec: ControlSpec, props: Record<string, unknown>, fallbackMode: 'absolute' | 'flow'): SlotInstance[] {
   if (!spec.slots || spec.slots.length === 0) return [];
   if (spec.choiceDrivenSlots) {
-    const arr = props[spec.choiceDrivenSlots.choicesProp];
-    const list = Array.isArray(arr) ? arr : [];
-    const tpl = spec.slots[0].defaultLayout;
-    const count = Math.max(1, list.length);
-    return Array.from({ length: count }, (_, i) => ({
-      id: spec.choiceDrivenSlots!.choicesProp === 'choices' ? `tab:${i}` : `item:${i}`,
-      label: typeof list[i] === 'string' ? String(list[i]) : `项 ${i + 1}`,
-      layout: { ...deepClone(tpl), mode: tpl.mode || 'flow' },
-      children: []
-    }));
+    return buildChoiceSlots(spec, props, undefined);
   }
   return spec.slots.map((s) => ({
     id: s.id,
@@ -34,6 +25,64 @@ export function createSlotsForNode(spec: ControlSpec, props: Record<string, unkn
     layout: deepClone(s.defaultLayout),
     children: []
   }));
+}
+
+export function buildChoiceSlots(spec: ControlSpec, props: Record<string, unknown>, existingSlots?: SlotInstance[]): SlotInstance[] {
+  const cds = spec.choiceDrivenSlots!;
+  const tpl = spec.slots?.[0]?.defaultLayout ?? { mode: 'flow' as const };
+  const prevSlots = existingSlots ?? [];
+  const arr = Array.isArray(props[cds.choicesProp]) ? (props[cds.choicesProp] as unknown[]) : [];
+
+  if (cds.itemKeyField) {
+    const usedKeys = new Set<string>();
+    const norm: Record<string, unknown>[] = arr.map((raw, i) => {
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        const obj: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
+        let k = typeof obj[cds.itemKeyField!] === 'string' ? String(obj[cds.itemKeyField!]).trim() : '';
+        if (!k || usedKeys.has(k)) k = nextSlotKey(usedKeys);
+        usedKeys.add(k);
+        obj[cds.itemKeyField!] = k;
+        return obj;
+      }
+      const k = nextSlotKey(usedKeys);
+      usedKeys.add(k);
+      return { _key: k, title: String(raw ?? `项 ${i + 1}`) };
+    });
+    props[cds.choicesProp] = norm;
+    const prefix = cds.slotPrefix || 'item';
+    const byId = new Map(prevSlots.map((sl) => [sl.id, sl]));
+    return norm.map((item, i) => {
+      const id = `${prefix}:${String(item[cds.itemKeyField!])}`;
+      const label = String(item.title ?? item.label ?? `项 ${i + 1}`);
+      const ex = byId.get(id);
+      if (ex) return { ...ex, id, label, layout: ex.layout };
+      return { id, label, layout: { ...deepClone(tpl), mode: tpl.mode || 'flow' }, children: [] };
+    });
+  }
+
+  const count = Math.max(1, arr.length);
+  const isTab = cds.choicesProp === 'choices';
+  const out: SlotInstance[] = [];
+  for (let i = 0; i < count; i++) {
+    const ex = prevSlots[i];
+    const label = String(arr[i] ?? `项 ${i + 1}`);
+    if (ex) out.push({ ...ex, label });
+    else out.push({ id: `${isTab ? 'tab' : 'item'}:${i}`, label, layout: { ...deepClone(tpl), mode: tpl.mode || 'flow' }, children: [] });
+  }
+  return out;
+}
+
+function nextSlotKey(used: Set<string>): string {
+  for (let tries = 0; tries < 100; tries++) {
+    const k = 'k' + newId('').replace(/[^A-Za-z0-9]/g, '').slice(0, 10);
+    if (!used.has(k)) return k;
+  }
+  return 'k_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+}
+
+export function syncChoiceDrivenSlots(node: NodeSpec, spec: ControlSpec): void {
+  if (!spec.choiceDrivenSlots || !spec.slots?.length) return;
+  node.slots = buildChoiceSlots(spec, node.props, node.slots);
 }
 
 export function makeAbsoluteLayout(spec: ControlSpec, left: number, top: number, parentW: number, parentH: number, w?: number, h?: number): AbsoluteLayout {
@@ -92,12 +141,13 @@ export function createRawNode(
   const props: Record<string, unknown> = { ...(presetProps ? deepClone(presetProps) : {}) };
   // Materialize identity-related field names so renaming `name` later never silently renames Go fields.
   const hasProp = (key: string) => spec.props.some((pr) => pr.key === key);
-  if (hasProp('bindField') && !(typeof props.bindField === 'string' && props.bindField)) props.bindField = name;
-  if (hasProp('stateField') && !(typeof props.stateField === 'string' && props.stateField)) props.stateField = stateFieldDefault(spec, name);
+  if (hasProp('bindField') && !spec.metaHandle && !(typeof props.bindField === 'string' && props.bindField)) props.bindField = name;
+  if (hasProp('stateField') && !spec.metaHandle && !(typeof props.stateField === 'string' && props.stateField)) props.stateField = stateFieldDefault(spec, name);
   if (hasProp('openField') && !(typeof props.openField === 'string' && props.openField)) props.openField = `${name}Open`;
   if (hasProp('handleField') && !(typeof props.handleField === 'string' && props.handleField)) props.handleField = name;
   if (hasProp('choices') && props.choices === undefined) props.choices = deepClone(defaultProp(spec, 'choices'));
   if (hasProp('accordionItems') && props.accordionItems === undefined) props.accordionItems = deepClone(defaultProp(spec, 'accordionItems'));
+  if (spec.id === 'viva.ui.List' && props.items === undefined && !presetProps?.itemCount) props.items = deepClone(defaultProp(spec, 'items'));
 
   const slots = createSlotsForNode(spec, props, layoutModeFallback);
   const node: NodeSpec = {

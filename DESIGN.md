@@ -23,6 +23,19 @@
 
 ---
 
+## 0. 实现进展补充（元数据 AST 驱动架构落地）
+
+> 本节记录后续评审后已实现的元数据架构调整；历史设计正文中关于“逐控件手写 `ControlSpec` 模板 / 未适配项回退 Card 模板”的描述已被本节方案取代。
+
+- **组件元数据不再逐一手写映射**：`tools/extract-meta` 通过 `go/packages` + `go/types` 加载 Viva 源码及官方示例包 `internal/componentdemo`（精确读取 `pageUsage` 调用、`Component.Source` 实现文件、中文 `Summary`、示例片段中的 model 初始化），自动推导入口参数、`Spec` 字段（递归生成 `objectList` 子字段与枚举常量下拉）、句柄 `New()` 构造与 fluent 链式方法、`opts ...Option` 与事件签名。
+- **薄覆盖层**：`src/core/registry/index.ts` 中 `CATALOG_OVERRIDES` 仅处理少量语义映射例外（`sheet`→原生 `Drawer`、`reorder-list`→`List` 预设、`tooltip`→带提示属性按钮预设，以及 `dock`/`graph`/`tree-navigation` 三个显式标注「模板」的官方画布配方）；其余 116 项全部对应真实原生规格（手写核心规格或 `viva.meta.*` 自动规格），**0 项回退 Card**。
+- **通用发射与类型规则**：`src/core/registry/metaSpecs.ts` 按 JSON 元数据生成 `ControlSpec`，属性 `key` 默认使用 Go 字段/方法名；`objectList`/`icon`/`rune` 由 `goValue.ts` 统一编码。非 Box 返回（如 `tag.Result`）通过 `customBlock` 解包 `res.Box` 并把 `Closed`/`Toggled` 字段作为事件条件。
+- **事件系统扩展**：`EventSpec` 支持多返回 `unpack`（生成 `if v, ok := expr; ok`）、`textExpr`/`valueExpr`（写入 `Sender.Text`/`Sender.Value`）以及 `callbackTpl` 闭包回调桥接（如 `ListState.Reorder`，生成器在 `NewXxxForm` 注入闭包，`xxx.go` 事件桩按自定义参数签名生成 `rows []int, to int`，`xxx.go` 不增加 import）。事件仅在 `Events` 面板绑定后才发射代码。
+- **锚点绑定**：`anchorNode`（`nodeRef` 类型属性）选择画布上已有控件，代码生成器为锚点目标分配 `vBox_<id>` Box 变量并在 View 尾部浮层语句中引用（自动传给 `ui.Popover`/`ui.Menu` 的 `Anchor` 参数）。
+- **同步与缓存**：VS Code 命令 `vivav.syncVivaMeta` 调用 `go run tools/extract-meta` 重新生成元数据到扩展全局存储目录并调用 `applyMetaFile` 热刷新面板；重启时自动加载缓存文件。命令行等价脚本为 `npm run extract:meta`。
+
+---
+
 ## 1. 目标、核心原则与非目标
 
 ### 1.1 目标（对应需求 1–6）

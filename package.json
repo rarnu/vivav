@@ -2,7 +2,7 @@
   "name": "vivav",
   "displayName": "Vivav — Viva Visual Designer",
   "description": "Delphi-style visual form designer for the Viva Go GUI framework (RAD Studio-inspired drag & drop designer).",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "publisher": "rarnu",
   "license": "Apache-2.0",
   "engines": {
@@ -116,6 +116,10 @@
       {
         "command": "vivav.cleanPreviewCache",
         "title": "Vivav: Clean Preview Cache"
+      },
+      {
+        "command": "vivav.syncVivaMeta",
+        "title": "Vivav: 重新同步 Viva 组件元数据 (AST)"
       }
     ],
     "menus": {
@@ -199,6 +203,11 @@
           "type": "boolean",
           "default": true,
           "description": "Save xxx.form.json automatically when designer changes the model."
+        },
+        "vivav.viva.sourcePath": {
+          "type": "string",
+          "default": "",
+          "description": "本地 Viva 源码仓库路径（用于 AST 自动解析组件属性、事件与示例元数据）"
         }
       }
     },
@@ -216,7 +225,8 @@
     "test": "vitest run",
     "test:contract": "vitest run src/test/contract.test.ts",
     "package": "vsce package --no-dependencies",
-    "test:integration": "node scripts/run-integration.mjs"
+    "test:integration": "node scripts/run-integration.mjs",
+    "extract:meta": "node scripts/extract-meta.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

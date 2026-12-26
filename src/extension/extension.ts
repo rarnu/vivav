@@ -8,14 +8,73 @@ import { InspectorViewProvider } from './inspectorView';
 import { StructureTreeProvider } from './structureView';
 import { detectPackageName, pathsForFormJson, pathsFromUri, resolveGoTools } from './projectDetector';
 import { createDefaultDocument } from '../core/registry/factory';
+import { applyMetaFile } from '../core/registry';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { formatGoSource, generateFormGo } from '../core/codegen/generate';
 import { parseFormDocumentJson, serializeFormDocument } from '../core/schema';
 import { pascalCase } from '../core/utils';
 import type { FormDocument } from '../core/types';
 
 let coordinator: SessionCoordinator | undefined;
+const execFileAsync = promisify(execFile);
+
+function metaStorageFile(context: vscode.ExtensionContext): string {
+  return path.join(context.globalStorageUri.fsPath, 'viva-meta.json');
+}
+
+function loadSavedMetaIfAny(context: vscode.ExtensionContext): void {
+  try {
+    const file = metaStorageFile(context);
+    if (fs.existsSync(file)) {
+      const meta = JSON.parse(fs.readFileSync(file, 'utf8'));
+      applyMetaFile(meta);
+    }
+  } catch (err) {
+    console.warn('vivav: failed to load cached viva-meta.json:', err);
+  }
+}
+
+async function syncVivaMetadata(context: vscode.ExtensionContext, coord: SessionCoordinator): Promise<void> {
+  const cfg = vscode.workspace.getConfiguration('vivav');
+  let vivaPath = cfg.get<string>('viva.sourcePath', '').trim() || process.env.VIVA_LOCAL_PATH || '';
+  if (!vivaPath) {
+    const input = await vscode.window.showInputBox({
+      prompt: '请输入本地 Viva 源码仓库路径（包含 internal/componentdemo 与 ui 目录）',
+      value: '/Users/rarnu/Code/github/viva',
+      ignoreFocusOut: true
+    });
+    if (!input) return;
+    vivaPath = input.trim();
+  }
+  const extractorDir = path.join(context.extensionPath, 'tools', 'extract-meta');
+  if (!fs.existsSync(path.join(extractorDir, 'go.mod'))) {
+    void vscode.window.showErrorMessage(`未找到元数据提取器源码目录：${extractorDir}`);
+    return;
+  }
+  const outFile = metaStorageFile(context);
+  await fs.promises.mkdir(path.dirname(outFile), { recursive: true });
+  const goBin = cfg.get<string>('go.path', '').trim() || 'go';
+  try {
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Vivav: 正在解析 Viva 源码并提取控件元数据…' }, async () => {
+      const { stderr } = await execFileAsync(goBin, ['run', '.', '-viva', vivaPath, '-out', outFile], {
+        cwd: extractorDir, timeout: 180000, maxBuffer: 16 * 1024 * 1024
+      });
+      if (stderr && stderr.trim()) coord.output.appendLine(`[extract-meta] ${stderr.trim()}`);
+    });
+    const meta = JSON.parse(await fs.promises.readFile(outFile, 'utf8'));
+    const nativeMetaCount = applyMetaFile(meta);
+    await cfg.update('viva.sourcePath', vivaPath, vscode.ConfigurationTarget.Global);
+    coord.refreshMetaConsumers();
+    void vscode.window.showInformationMessage(`Vivav 元数据已同步（Viva commit ${meta.vivaCommit}）：当前自动元数据控件 ${nativeMetaCount} 个，组件面板与属性/事件规则已更新。`);
+  } catch (err) {
+    const e = err as { stderr?: string; message?: string };
+    void vscode.window.showErrorMessage(`Viva 元数据提取失败：${(e.stderr || e.message || String(err)).slice(0, 500)}`);
+  }
+}
 
 export function activate(context: vscode.ExtensionContext): { coordinator: SessionCoordinator } {
+  loadSavedMetaIfAny(context);
   coordinator = new SessionCoordinator(context.extensionUri);
   const coord = coordinator;
 
@@ -63,7 +122,8 @@ export function activate(context: vscode.ExtensionContext): { coordinator: Sessi
     }),
     vscode.commands.registerCommand('vivav.structureSelect', (nodeId: string) => {
       coord.selectNodes([nodeId]);
-    })
+    }),
+    vscode.commands.registerCommand('vivav.syncVivaMeta', () => syncVivaMetadata(context, coord))
   );
 
   // Auto-rebuild xxx_form.go when user deletes it

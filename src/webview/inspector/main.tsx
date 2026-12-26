@@ -2,13 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { HostToInspectorMessage, InspectorStatePayload, InspectorToHostMessage, PropertyViewSpec, SelectedNodePayload } from '../../shared/protocol';
 import type { WindowSpec } from '../../core/types';
+import type { PropertySpec } from '../../core/registry/types';
+import { dependsSatisfied } from '../../core/registry/goValue';
 import { vs } from '../shared/vscodeApi';
 import '../shared/common.css';
 import './style.css';
 
 type Tab = 'props' | 'events';
 
-const CAT_ORDER = ['设计', '位置与尺寸', '文本', '外观', '布局', '数据绑定', '行为', '高级'];
+const CAT_ORDER = ['设计', '位置与尺寸', '文本', '内容', '集合与数据', '外观', '布局', '数据绑定', '参数设置', '行为', '选项参数 (Option)', '高级'];
 
 function post(m: InspectorToHostMessage): void {
   vs().postMessage(m);
@@ -102,6 +104,7 @@ function PropsTab({ state, search, collapsed, onToggleCat }: {
   }, [nodes, first]);
 
   const visibleProps = commonKeys.filter((p) => {
+    if (!dependsSatisfied(p.dependsOn, first.values)) return false;
     if (!search) return true;
     return p.label.toLowerCase().includes(search) || p.key.toLowerCase().includes(search);
   });
@@ -412,7 +415,7 @@ function PropertyRow({ prop, values, mixed, nodeOptions, onPatch }: {
 
   return (
     <div className="prop-row">
-      <span className={`prop-label ${nonDefault ? 'non-default' : ''}`} title={`${prop.key}（双击标签恢复默认）`} onDoubleClick={() => { if (nonDefault) onPatch({ [prop.key]: prop.default }); }}>
+      <span className={`prop-label ${nonDefault ? 'non-default' : ''}`} title={`${prop.description ? prop.description + '\n' : ''}${prop.key}（双击标签恢复默认）`} onDoubleClick={() => { if (nonDefault) onPatch({ [prop.key]: prop.default }); }}>
         {prop.label}
       </span>
       <div className="prop-editor">
@@ -455,6 +458,24 @@ function PropertyRow({ prop, values, mixed, nodeOptions, onPatch }: {
       case 'stringList': {
         const list = Array.isArray(val) ? val.map(String) : [];
         return <StringListEditor items={list} mixed={mixed} onCommit={(arr) => onPatch({ [prop.key]: arr })} />;
+      }
+      case 'icon': {
+        const cur = String(val ?? '');
+        return (
+          <div className="icon-editor">
+            <select value={cur && !cur.includes('{') ? cur : '__custom'} onChange={(e) => { if (e.target.value !== '__custom') onPatch({ [prop.key]: e.target.value }); }}>
+              <option value="">（无图标）</option>
+              {['menu', 'plus', 'close', 'check', 'arrowRight', 'circle'].map((k) => <option key={k} value={k}>{k}</option>)}
+              {(cur && (!ICON_KEYS_SET.has(cur)) || cur.includes('{')) && <option value="__custom">自定义表达式…</option>}
+            </select>
+            {(cur.includes('{') || cur === '__custom') && (
+              <input className="mono" defaultValue={cur} placeholder="gfx.Icon{...}" onBlur={(e) => onPatch({ [prop.key]: e.target.value })} />
+            )}
+          </div>
+        );
+      }
+      case 'objectList': {
+        return <ObjectListEditor prop={prop} value={val} onCommit={(arr) => onPatch({ [prop.key]: arr })} />;
       }
       case 'goExpr':
         return <TextLikeRaw value={mixed ? '' : String(val ?? '')} mono placeholder={mixed ? '(多值)' : 'Go 表达式'} onCommit={(s) => onPatch({ [prop.key]: s })} />;
@@ -526,6 +547,102 @@ function StringListEditor({ items, mixed, onCommit }: { items: string[]; mixed: 
       )}
     </div>
   );
+}
+
+
+const ICON_KEYS_SET = new Set(['menu', 'plus', 'close', 'check', 'arrowRight', 'circle']);
+
+function ObjectListEditor({ prop, value, onCommit }: {
+  prop: PropertySpec; value: unknown; onCommit: (items: Record<string, unknown>[]) => void;
+}): React.JSX.Element {
+  const items = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+  const [expanded, setExpanded] = useState<Record<number, boolean>>({ 0: true });
+  const fields = prop.type.kind === 'objectList' ? prop.type.itemFields : [];
+
+  const updateAt = (idx: number, patchItem: Record<string, unknown>) => {
+    const next = items.map((it, i) => (i === idx ? { ...it, ...patchItem } : it));
+    onCommit(next);
+  };
+  const removeAt = (idx: number) => onCommit(items.filter((_, i) => i !== idx));
+  const moveAt = (idx: number, dir: -1 | 1) => {
+    const j = idx + dir;
+    if (j < 0 || j >= items.length) return;
+    const next = items.slice();
+    const tmp = next[idx]; next[idx] = next[j]; next[j] = tmp;
+    onCommit(next);
+  };
+  const addItem = () => {
+    const fresh: Record<string, unknown> = {};
+    for (const f of fields) fresh[f.key] = f.default !== undefined ? f.default : '';
+    const next = [...items, fresh];
+    onCommit(next);
+    setExpanded((prev) => ({ ...prev, [next.length - 1]: true }));
+  };
+
+  const summaryOf = (it: Record<string, unknown>, idx: number): string => {
+    const firstStr = fields.find((f) => f.type.kind === 'string');
+    const v = firstStr ? it[firstStr.key] : undefined;
+    const s = v !== undefined && String(v) !== '' ? String(v) : `${idx + 1}`;
+    return `${idx + 1}. ${s.slice(0, 24)}`;
+  };
+
+  return (
+    <div className="objlist-editor">
+      <div className="objlist-toolbar">
+        <span>{items.length} 项</span>
+        <button type="button" className="secondary" onClick={addItem}>+ 添加</button>
+      </div>
+      {items.map((it, idx) => {
+        const isOpen = Boolean(expanded[idx]);
+        return (
+          <div className="objlist-item" key={idx}>
+            <div className="objlist-item-head">
+              <span className="objlist-summary" onClick={() => setExpanded((p) => ({ ...p, [idx]: !p[idx] }))}>{isOpen ? '▾' : '▸'} {summaryOf(it, idx)}</span>
+              <button type="button" disabled={idx === 0} title="上移" onClick={() => moveAt(idx, -1)}>↑</button>
+              <button type="button" disabled={idx === items.length - 1} title="下移" onClick={() => moveAt(idx, 1)}>↓</button>
+              <button type="button" title="删除此项" onClick={() => removeAt(idx)}>×</button>
+            </div>
+            {isOpen && (
+              <div className="objlist-item-body">
+                {fields.filter((f) => dependsSatisfied(f.dependsOn, it)).map((f) => (
+                  <div className="objlist-field" key={f.key}>
+                    <label>{f.label}</label>
+                    <ItemFieldInput field={f} value={it[f.key] !== undefined ? it[f.key] : f.default} onChange={(v) => updateAt(idx, { [f.key]: v })} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ItemFieldInput({ field, value, onChange }: { field: PropertySpec; value: unknown; onChange: (v: unknown) => void }): React.JSX.Element {
+  const t = field.type;
+  switch (t.kind) {
+    case 'bool':
+      return <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />;
+    case 'number':
+      return <NumberPropInput value={Number(value ?? 0)} placeholder="" min={t.min} max={t.max} step={t.step} onCommit={(n) => onChange(n)} />;
+    case 'enum':
+      return (
+        <select value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
+          {t.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      );
+    case 'color':
+      return (
+        <input type="color" value={normalizeHex(String(value ?? '#000000')).slice(0, 7)} onChange={(e) => onChange(e.target.value)} />
+      );
+    case 'stringList':
+      return <input defaultValue={Array.isArray(value) ? value.map(String).join(', ') : ''} placeholder="逗号分隔" onBlur={(e) => onChange(e.target.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean))} />;
+    case 'icon':
+      return <input value={String(value ?? '')} placeholder="menu / gfx.Icon 表达式" onChange={(e) => onChange(e.target.value)} />;
+    default:
+      return <input type="text" value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />;
+  }
 }
 
 function SlotEditor({ nodeId, slot }: { nodeId: string; slot: SelectedNodePayload['slots'][number] }): React.JSX.Element {

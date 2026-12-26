@@ -4,7 +4,8 @@ import type {
 } from '../types';
 import type { ControlSpec, NodeBuildContext, PropertySpec } from '../registry/types';
 import { getControlSpec } from '../registry/specs';
-import { bindFieldName, openFieldName, resolveStateFieldName, resolveHandleFieldName } from '../registry/specs';
+import { bindFieldName, openFieldName, resolveStateFieldName, resolveHandleFieldName, resolveFieldTokens } from '../registry/specs';
+import { encodeValue } from '../registry/goValue';
 import { goColor, goNumber, goString } from '../utils';
 import { dockSizeOf, partitionDockChildren } from '../model/dock';
 
@@ -38,12 +39,14 @@ export function generateFormGo(doc: FormDocument, options: CodegenOptions = {}):
   const senderMode: SenderMode = options.senderMode ?? 'snapshot';
   const instr = Boolean(options.previewInstrumentation);
   const errors: string[] = [];
+  let rowIndexScope: string | undefined;
+  let rowDataExprScope: string | undefined;
 
   const structName = doc.go.structName;
   const imports = new Map<string, string>(); // importPath -> alias or ''
   imports.set('github.com/vivaui/viva/ui', '');
 
-  const fields = new Map<string, { type: string; inits: Set<string> }>();
+  const fields = new Map<string, { type: string; inits: Set<string>; late?: boolean }>();
   let needControlHandleType = false;
   const addField = (name: string, type: string, init?: string) => {
     if (!name) return;
@@ -80,6 +83,18 @@ export function generateFormGo(doc: FormDocument, options: CodegenOptions = {}):
     collectNonVis(nv);
   }
 
+  const anchorIds = new Set<string>([doc.root.id]);
+  for (const n of allNodes) {
+    const sp = getControlSpec(n.type);
+    if (!sp) continue;
+    for (const pr of sp.props) {
+      if (pr.type.kind !== 'nodeRef') continue;
+      const v = n.props[pr.key];
+      if (typeof v === 'string' && v.trim()) anchorIds.add(v.trim());
+    }
+  }
+  const vBoxVar = (id: string): string => 'vBox_' + id.replace(/[^A-Za-z0-9_]/g, '_');
+
   // Collect imports and fields from specs
   for (const n of allNodes) {
     const spec = getControlSpec(n.type);
@@ -94,6 +109,7 @@ export function generateFormGo(doc: FormDocument, options: CodegenOptions = {}):
       const name = f.nameExpr(n);
       const init = f.initExpr?.(n);
       addField(name, f.type, init);
+      if (f.initAfterOthers && fields.get(name)) fields.get(name)!.late = true;
     }
     if (spec.programmaticHandle && n.id !== doc.root.id) {
       const hf = resolveHandleFieldName(n);
@@ -133,7 +149,8 @@ export function generateFormGo(doc: FormDocument, options: CodegenOptions = {}):
   }
 
   const viewBodyParts = [bodyMain.trim(), ...forcedOpenStmts.map((s) => s + '\n').join('').trim(), ...overlayStmts.map((s) => s.trim()).filter(Boolean)].filter(Boolean);
-  let viewBody = viewBodyParts.join('\n');
+  const anchorVarDecls = [...anchorIds].sort().map((id) => `var ${vBoxVar(id)} ui.Box\n_ = ${vBoxVar(id)}`).join('\n');
+  let viewBody = [anchorVarDecls, ...viewBodyParts].filter((x) => x && x.trim()).join('\n');
 
   if (instr) {
     const lines = ['VivavNodeBoxes = map[string]ui.Box{}', 'VivavSlotBoxes = map[string]ui.Box{}'];
@@ -141,10 +158,36 @@ export function generateFormGo(doc: FormDocument, options: CodegenOptions = {}):
   }
 
   const initLines: string[] = [];
-  for (const [fname, f] of [...fields.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    for (const init of [...f.inits].sort()) initLines.push(init);
+  for (const [, f] of [...fields.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (!f.late) for (const init of [...f.inits].sort()) initLines.push(init);
   }
+  for (const [, f] of [...fields.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (f.late) for (const init of [...f.inits].sort()) initLines.push(init);
+  }
+  const callbackInitSet = new Set<string>();
+  for (const n of allNodes) {
+    const sp = getControlSpec(n.type);
+    if (!sp) continue;
+    for (const ev of sp.events) {
+      if (!ev.callbackTpl) continue;
+      const method = n.events[ev.id];
+      if (typeof method !== 'string' || !method.trim()) continue;
+      const tpl = resolveFieldTokens(ev.callbackTpl.replace(/\{call\}/g, `m.${method}`), n);
+      callbackInitSet.add(tpl);
+    }
+  }
+  for (const line of [...callbackInitSet].sort()) initLines.push(line);
 
+  const allFieldInitsText = initLines.join('\n');
+  const usesGfx = bodyNeedsPlaceholderBitmap() || fieldLinesUsesGfx(fields) || (allFieldInitsText + '\n' + viewBody).includes('gfx.');
+  if (usesGfx) imports.set('github.com/vivaui/viva/gfx', '');
+  else imports.delete('github.com/vivaui/viva/gfx');
+  const usedTextForImports = [...fields.values()].map((f) => f.type).join(' ') + '\n' + initLines.join('\n') + '\n' + viewBody;
+  for (const [p, alias] of [...imports.entries()]) {
+    if (p === 'github.com/vivaui/viva/ui' || p === 'github.com/vivaui/viva/app' || p === 'github.com/vivaui/viva/ui/desktop' || p === 'github.com/vivaui/viva/gfx') continue;
+    const q = alias || (p.split('/').pop() || '');
+    if (!usedTextForImports.includes(q + '.')) imports.delete(p);
+  }
   const importLines = formatImports(imports);
   const businessEmbed = doc.go.businessModel.trim() ? `\t${doc.go.businessModel.trim()}\n` : '';
   const fieldLines = [...fields.entries()]
@@ -178,6 +221,33 @@ export function generateFormGo(doc: FormDocument, options: CodegenOptions = {}):
 }\n`);
   }
 
+  if (allNodes.some((n) => n.type === 'viva.ui.Tree')) {
+    chunks.push(`func vivavTreeVisibleIndices(depths []int, expanded []bool, dst []int) []int {
+	n := 0
+	skipDepth := -1
+	for i, d := range depths {
+		if skipDepth >= 0 {
+			if d > skipDepth {
+				continue
+			}
+			skipDepth = -1
+		}
+		if n < len(dst) {
+			dst[n] = i
+		}
+		n++
+		if i < len(expanded) && !expanded[i] {
+			skipDepth = d
+		}
+	}
+	if n > len(dst) {
+		return dst
+	}
+	return dst[:n]
+}
+`);
+  }
+
   if (needControlHandleType) {
     chunks.push(`// ControlHandle 是控件的程序化访问句柄（存于 XxxForm 字段上，不是 ui.Box）。
 // 在 xxx.go 中修改 Label / Disabled / Visible 即可控制控件外观与可用性。
@@ -198,6 +268,8 @@ type Sender struct {
 	Bounds ui.Rect
 	Mods   ui.Modifiers
 	Index  int
+	Text   string
+	Value  float64
 }
 `);
   } else {
@@ -266,9 +338,23 @@ ${viewBody || '\t_ = m'}
 
     const ctx = makeBuildContext(node, tailChain);
 
+    if (spec.customBlock) {
+      const stmts = spec.customBlock(ctx, tailChain);
+      const lines = ['{', stmts];
+      if (spec.customBlockBoxVar) {
+        if (anchorIds.has(node.id)) lines.push(`${vBoxVar(node.id)} = b`);
+        if (instr) lines.push(`VivavNodeBoxes[${goString(node.id)}] = b`);
+        lines.push('_ = b');
+      }
+      lines.push('}');
+      return lines.join('\n');
+    }
+
     if (spec.customStatements) {
       const stmts = spec.customStatements(ctx, tailChain);
-      const lines = [`{\n${stmts}\n_ = b`];
+      const lines = [`{\n${stmts}`];
+      if (anchorIds.has(node.id)) lines.push(`\n${vBoxVar(node.id)} = b`);
+      lines.push('\n_ = b');
       if (instr) lines.push(`\nVivavNodeBoxes[${goString(node.id)}] = b`);
       lines.push('\n}');
       return lines.join('');
@@ -282,13 +368,14 @@ ${viewBody || '\t_ = m'}
   }
 
   function emitBoxStatements(node: NodeSpec, baseExpr: string, spec: ControlSpec, isRoot = false): string {
-    const boundEvents = spec.events.filter((ev) => typeof node.events[ev.id] === 'string' && node.events[ev.id].length > 0);
+    const activeEvents = spec.events.filter((ev) => !ev.customOnly && ev.trigger.kind !== 'callbackField' && typeof node.events[ev.id] === 'string' && node.events[ev.id].length > 0);
     const handleOn = Boolean(spec.programmaticHandle) && !isRoot;
     const hiddenStatic = !isRoot && node.props.visible === false && !spec.programmaticHandle;
-    const hasEventBlock = boundEvents.length > 0 || instr || handleOn || hiddenStatic;
+    const isAnchorTarget = anchorIds.has(node.id);
+    const hasEventBlock = activeEvents.length > 0 || instr || handleOn || hiddenStatic || isAnchorTarget;
     if (!hasEventBlock) return baseExpr;
     const lines: string[] = ['{', `b := ${baseExpr}`];
-    if (handleOn || hiddenStatic) lines.push('_ = b');
+    if (isAnchorTarget) lines.push(`${vBoxVar(node.id)} = b`);
     if (instr) {
       lines.push(`VivavNodeBoxes[${goString(node.id)}] = b`);
       if (spec.slotSurface === 'self') {
@@ -297,12 +384,9 @@ ${viewBody || '\t_ = m'}
         }
       }
     }
-    for (const ev of boundEvents) {
-      const method = node.events[ev.id];
-      const cond = ev.trigger.kind === 'boxChain' ? ev.trigger.expr.replace(/\bb\./g, 'b.') : ev.trigger.expr;
-      const call = senderMode === 'snapshot' ? buildSenderCall(method, node.name, ev.indexExpr) : `m.${method}(b)`;
-      lines.push(`if ${cond} {\n${call}\n}`);
-    }
+    const evCode = renderEventChecks('b', node, spec);
+    if (evCode) lines.push(evCode);
+    lines.push('_ = b');
     lines.push('}');
     const block = lines.join('\n');
     if (handleOn) return `if m.${resolveHandleFieldName(node)}.Visible {\n${block}\n}`;
@@ -326,6 +410,17 @@ ${viewBody || '\t_ = m'}
     const footerSlot = findSlot(node, 'footer');
     const footerClosure = footerSlot ? nullableSlotClosure(node, footerSlot, spec) : 'nil';
 
+    if (spec.customBlock) {
+      const boxProps = renderBoxPropChain(spec, effectivePropsFor(node));
+      const ctx = makeBuildContext(node, boxProps, openExpr);
+      const stmts = spec.customBlock(ctx, boxProps);
+      const extra: string[] = [];
+      if (instr) {
+        const slotId = (node.slots ?? [])[0]?.id;
+        if (slotId) extra.push(`if sb, ok := VivavSlotBoxes[${goString(node.id + '/' + slotId)}]; ok {\nVivavNodeBoxes[${goString(node.id)}] = sb\n}`);
+      }
+      return [`{\n${stmts}`, ...extra, `}`].join('\n');
+    }
     if (spec.id === 'viva.ui.Modal') {
       const w = Number(propVal(node, spec, 'width') ?? 0) || 0;
       const h = Number(propVal(node, spec, 'height') ?? 0) || 0;
@@ -340,7 +435,13 @@ ${viewBody || '\t_ = m'}
       return call;
     }
     if (spec.id === 'viva.ui.Drawer') {
-      const call = `ui.Drawer(${openExpr}, ${title}, ui.DrawerSpec{Side: ui.DrawerRight}, ${bodyClosure}, ${footerClosure})`;
+      const sideOpt = spec.props.find((pr) => pr.key === 'side');
+      const sideGo = sideOpt && sideOpt.type.kind === 'enum' ? (sideOpt.type.options.find((o) => o.value === propVal(node, spec, 'side'))?.goExpr || 'ui.DrawerRight') : 'ui.DrawerRight';
+      const dSpecParts = [`Side: ${sideGo}`];
+      if (Number(propVal(node, spec, 'size') ?? 0) > 0) dSpecParts.push(`Size: ${goNumber(Number(propVal(node, spec, 'size')))}`);
+      if (propVal(node, spec, 'noClose')) dSpecParts.push('NoClose: true');
+      if (propVal(node, spec, 'nonModal')) dSpecParts.push('NonModal: true');
+      const call = `ui.Drawer(${openExpr}, ${title}, ui.DrawerSpec{${dSpecParts.join(', ')}}, ${bodyClosure}, ${footerClosure})`;
       if (instr) {
         const bodyKey = `${node.id}/body`;
         return `${call}\nif sb, ok := VivavSlotBoxes[${goString(bodyKey)}]; ok {\nVivavNodeBoxes[${goString(node.id)}] = sb\n}`;
@@ -349,7 +450,7 @@ ${viewBody || '\t_ = m'}
     }
     if (spec.customBoxChain || spec.ctor) {
       const boxProps = renderBoxPropChain(spec, effectivePropsFor(node));
-      const ctx = makeBuildContext(node, boxProps);
+      const ctx = makeBuildContext(node, boxProps, openExpr);
       const expr = spec.customBoxChain
         ? spec.customBoxChain(ctx, boxProps)
         : expandCtorTemplate(spec.ctor, ctx) + boxProps + renderChildrenSuffix(node, spec);
@@ -452,12 +553,15 @@ ${viewBody || '\t_ = m'}
     return [dockBlock, freeStmts].filter((s) => s.trim().length > 0).join('\n');
   }
 
-  function makeBuildContext(node: NodeSpec, tailChain: string): NodeBuildContext {
+  function makeBuildContext(node: NodeSpec, tailChain: string, openExpr?: string): NodeBuildContext {
     const spec = getControlSpec(node.type)!;
     const props = effectivePropsFor(node);
     const slotCache = new Map<string, string>();
     const ctx: NodeBuildContext = {
       node,
+      openExpr,
+      rowDataExpr: rowDataExprScope,
+      previewInstr: instr,
       prop: (key) => props[key],
       goProp: (key) => (spec.programmaticHandle && spec.handleLabelProp === key)
         ? `m.${resolveHandleFieldName(node)}.Label`
@@ -487,24 +591,60 @@ ${viewBody || '\t_ = m'}
         slotCache.set(slotId, out);
         return out;
       },
-      eventBlock: (bVar) => {
-        const lines: string[] = [];
-        const boundEvents = spec.events.filter((ev) => typeof node.events[ev.id] === 'string' && node.events[ev.id].length > 0);
-        for (const ev of boundEvents) {
-          const method = node.events[ev.id];
-          const cond = ev.trigger.kind === 'boxChain' ? ev.trigger.expr.replace(/\bb\./g, bVar + '.') : ev.trigger.expr;
-          const call = senderMode === 'snapshot' ? buildSenderCall(method, node.name, ev.indexExpr) : `m.${method}(${bVar})`;
-          lines.push(`if ${cond} {\n${call}\n}`);
+      renderSlotRaw: (slotId) => {
+        const slot = findSlot(node, slotId);
+        return slot ? renderSlotChildren(slot) : '';
+      },
+      withRowScope: (indexExpr, dataExpr, render) => {
+        const prevIdx = rowIndexScope;
+        const prevData = rowDataExprScope;
+        rowIndexScope = indexExpr;
+        rowDataExprScope = dataExpr;
+        try { return render(); } finally { rowIndexScope = prevIdx; rowDataExprScope = prevData; }
+      },
+      anchorExpr: () => {
+        const ref = node.props.anchorNode;
+        if (typeof ref === 'string' && ref.trim() && anchorIds.has(ref.trim())) return vBoxVar(ref.trim());
+        if (typeof ref === 'string' && ref.trim()) {
+          const found = allNodes.some((x) => x.id === ref.trim());
+          if (found) return vBoxVar(ref.trim());
         }
-        return lines.join('\n');
-      }
+        return vBoxVar(doc.root.id);
+      },
+      eventBlock: (bVar) => renderEventChecks(bVar, node, spec)
     };
     return ctx;
   }
 
-  function buildSenderCall(method: string, ctrlName: string, indexExpr?: string): string {
-    const idx = indexExpr ?? '-1';
-    return `m.${method}(Sender{\nName: ${goString(ctrlName)}, ID: b.N().ID, Label: b.N().Label, Bounds: b.Rect(), Mods: b.ClickModifiers(), Index: ${idx},\n})`;
+  function renderEventChecks(bVar: string, node: NodeSpec, spec: ControlSpec): string {
+    const lines: string[] = [];
+    const boundEvents = spec.events.filter((ev) => !ev.customOnly && ev.trigger.kind !== 'callbackField' && typeof node.events[ev.id] === 'string' && node.events[ev.id].length > 0);
+    for (const ev of boundEvents) {
+      const method = node.events[ev.id];
+      let cond = ev.trigger.expr;
+      if (ev.trigger.kind === 'boxChain') cond = cond.replace(/\bb\./g, bVar + '.');
+      cond = resolveFieldTokens(cond, node).replace(/\{res\}/g, spec.resultBoxVar || 'res');
+      const idxE = ev.indexExpr ? resolveFieldTokens(ev.indexExpr, node) : undefined;
+      const txtE = ev.textExpr ? resolveFieldTokens(ev.textExpr, node) : undefined;
+      const valE = ev.valueExpr ? resolveFieldTokens(ev.valueExpr, node) : undefined;
+      const call = senderMode === 'snapshot' ? buildSenderCall(method, node.name, idxE, txtE, valE) : `m.${method}(${bVar})`;
+      if (ev.unpack) {
+        const names = ev.unpack.names.map((nm) => nm);
+        const ok = ev.unpack.okName || 'ok';
+        const guards = names.filter((nm) => nm && nm !== '_').map((nm) => `_ = ${nm}`);
+        lines.push(`if ${[...names, ok].join(', ')} := ${cond}; ${ok} {\n${[...guards, call].join('\n')}\n}`);
+      } else {
+        lines.push(`if ${cond} {\n${call}\n}`);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function buildSenderCall(method: string, ctrlName: string, indexExpr?: string, textExpr?: string, valueExpr?: string): string {
+    const idx = indexExpr ?? rowIndexScope ?? '-1';
+    const tx = textExpr ?? '""';
+    const vx = valueExpr ?? '0';
+    return `m.${method}(Sender{\nName: ${goString(ctrlName)}, ID: b.N().ID, Label: b.N().Label, Bounds: b.Rect(), Mods: b.ClickModifiers(), Index: ${idx}, Text: ${tx}, Value: ${vx},\n})`;
   }
 
   function effectivePropsFor(node: NodeSpec): Record<string, unknown> {
@@ -576,6 +716,11 @@ ${viewBody || '\t_ = m'}
   return { rawCode: chunks.join('\n'), errors };
 }
 
+function fieldLinesUsesGfx(fields: Map<string, { type: string }>): boolean {
+  for (const f of fields.values()) if (f.type.includes('gfx.')) return true;
+  return false;
+}
+
 function needsDesktop(_doc: FormDocument): boolean {
   return true;
 }
@@ -624,27 +769,7 @@ function extraImportsForNode(node: NodeSpec): { path: string; alias?: string }[]
 
 function encodeProp(pr: PropertySpec | undefined, val: unknown): string {
   if (!pr) return goString(String(val ?? ''));
-  switch (pr.type.kind) {
-    case 'string': return goString(String(val ?? ''));
-    case 'number': return goNumber(Number(val ?? 0));
-    case 'bool': return val ? 'true' : 'false';
-    case 'color': return goColor(String(val ?? '#000000'));
-    case 'enum': {
-      const found = pr.type.options.find((o) => o.value === val);
-      if (found?.goExpr !== undefined && found.goExpr !== '') return found.goExpr;
-      return goString(String(val ?? ''));
-    }
-    case 'stringList': {
-      const list = Array.isArray(val) ? val : [];
-      return `[]string{${list.map((x) => goString(String(x))).join(', ')}}`;
-    }
-    case 'nodeRef': return goString(String(val ?? ''));
-    case 'goExpr': {
-      const s = typeof val === 'string' ? val.trim() : '';
-      return s || 'nil';
-    }
-    default: return goString(String(val ?? ''));
-  }
+  return encodeValue(pr.type, val, { goKind: pr.goKind, goTypeStr: pr.goTypeStr });
 }
 
 function expandCtorTemplate(template: string, ctx: NodeBuildContext): string {

@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { allControlSpecs, getControlSpec } from '../core/registry';
-import { createDefaultDocument } from '../core/registry/factory';
+import { createDefaultDocument, createSlotsForNode } from '../core/registry/factory';
 import { formatGoSource, generateFormGo } from '../core/codegen/generate';
 import { planEventStub } from '../core/goSource/analyzeGo';
 import type { FormDocument, NodeSpec } from '../core/types';
@@ -39,8 +39,26 @@ function nonDefaultValue(prop: PropertySpec): unknown {
       const alt = opts.find((o) => o.value !== prop.default);
       return alt ? alt.value : prop.default;
     }
-    case 'string': return prop.default === '' ? '测试文本' : `${String(prop.default)} 改`;
+    case 'string': {
+      if (prop.goKind === 'rune') return '#';
+      return prop.default === '' ? '测试文本' : `${String(prop.default)} 改`;
+    }
     case 'stringList': return ['甲', '乙'];
+    case 'icon': return 'plus';
+    case 'objectList': {
+      const vt = prop.type;
+      let base = Array.isArray(prop.default) ? (prop.default as Record<string, unknown>[]) : [];
+      if (base.length === 0) {
+        const item: Record<string, unknown> = {};
+        for (const f of vt.itemFields) item[f.key] = nonDefaultValue(f);
+        base = [item];
+      }
+      return base.map((row) => {
+        const out: Record<string, unknown> = { ...row };
+        for (const f of vt.itemFields) out[f.key] = nonDefaultValue(f);
+        return out;
+      });
+    }
     default: return prop.default;
   }
 }
@@ -62,24 +80,10 @@ function buildFixtureDoc(specId: string, index: number): FormDocument {
       props: {},
       layout: { mode: 'absolute', left: 20, top: customized ? 280 : 20, width: spec.defaultSize.width, height: spec.defaultSize.height, rightOffset: 700, bottomOffset: 500, anchors: { left: true, top: true, right: false, bottom: false } },
       events: {},
-      slots: (spec.slots ?? []).map((s) => ({
-        id: s.id, label: s.label, layout: { ...s.defaultLayout, mode: s.defaultLayout.mode || 'flow' }, children: []
-      }))
+      slots: []
     };
-    if (spec.choiceDrivenSlots) {
-      const choices = (node.props[spec.choiceDrivenSlots.choicesProp] as string[]) ?? [];
-      const defaults = Array.isArray(spec.props.find((p) => p.key === spec.choiceDrivenSlots!.choicesProp)?.default)
-        ? (spec.props.find((p) => p.key === spec.choiceDrivenSlots!.choicesProp)!.default as string[])
-        : ['项 1'];
-      const list = choices.length ? choices : defaults;
-      node.slots = node.slots!.map((_, i) => ({
-        id: `${spec.id === 'viva.ui.Tabs' ? 'tab' : 'item'}:${i}`, label: `项 ${i + 1}`,
-        layout: { mode: 'flow' as const, direction: 'column' as const, gap: 8 }, children: []
-      }));
-      void list;
-    }
     for (const p of spec.props) {
-      node.props[p.key] = customized ? nonDefaultValue(p) : p.default;
+      node.props[p.key] = p.fieldName ? '' : (customized ? nonDefaultValue(p) : p.default);
     }
     // Restore identity-derived fields explicitly so factory defaults consistent
     if ('bindField' in node.props) node.props.bindField = `${name}Value`;
@@ -89,15 +93,24 @@ function buildFixtureDoc(specId: string, index: number): FormDocument {
     if ('openField' in node.props) node.props.openField = `${name}Open`;
     if ('handleField' in node.props) node.props.handleField = name;
     if ('colorField' in node.props) node.props.colorField = `${name}Color`;
-    if (spec.id === 'viva.ui.Modal' || spec.id === 'viva.ui.Drawer') {
+    for (const fk of ['fieldVarName', 'dateField', 'timeField', 'tagsField', 'aspectField']) { if (fk in node.props) node.props[fk] = ''; }
+    if (spec.placement === 'formOverlay') {
       node.props.initialOpen = true;
+    }
+    if (node.props.columns !== undefined || node.props.marks !== undefined) {
+      // keep nonDefaultValue arrays
+    }
+    if (spec.slots?.length) {
+      node.slots = createSlotsForNode(spec, node.props, 'flow');
+    } else {
+      node.slots = [];
     }
     // Bind all events
     for (const ev of spec.events) {
       node.events[ev.id] = `${name}${ev.defaultSuffix}`;
     }
     // Populate a Button into first body/content slot to exercise nested event handlers
-    const targetSlot = node.slots?.find((s) => s.id === 'content' || s.id === 'body' || s.id.startsWith('tab:') || s.id.startsWith('item:'));
+    const targetSlot = node.slots?.find((s) => s.id === 'content' || s.id === 'body') ?? node.slots?.[0];
     if (targetSlot && (spec.slots?.length ?? 0) > 0 && spec.id !== 'viva.ui.RadioGroup' && spec.id !== 'viva.ui.FormField') {
       targetSlot.children.push({
         id: `${name}_innerBtn`,
@@ -124,6 +137,7 @@ function buildFixtureDoc(specId: string, index: number): FormDocument {
     return node;
   };
 
+  let anchorButtonId = '';
   if (spec.placement === 'formOverlay') {
     doc.nonVisual.push(makeNode(`${spec.defaultBaseName}A`, false));
     doc.nonVisual.push(makeNode(`${spec.defaultBaseName}B`, true));
@@ -131,6 +145,19 @@ function buildFixtureDoc(specId: string, index: number): FormDocument {
     doc.root.slots![0].children.push(makeNode(`${spec.defaultBaseName}A`, false));
     doc.root.slots![0].children.push(makeNode(`${spec.defaultBaseName}B`, true));
   }
+  // Place an anchor target Button before overlays or after for anchor tests
+  const anchorBtn: NodeSpec = {
+    id: `${doc.go.fileBase}_anchor_btn`, type: 'viva.ui.Button', name: `${doc.go.fileBase}AnchorBtn`,
+    props: { label: '锚点按钮' }, layout: { mode: 'flow' }, events: { click: `${doc.go.fileBase}AnchorClick` }, slots: []
+  };
+  doc.root.slots![0].children.unshift(anchorBtn);
+  anchorButtonId = anchorBtn.id;
+  const setAnchor = (n: NodeSpec) => {
+    const sp = getControlSpec(n.type);
+    if (sp?.props.some((pr) => pr.key === 'anchorNode')) n.props.anchorNode = anchorButtonId;
+    for (const sl of n.slots ?? []) sl.children.forEach(setAnchor);
+  };
+  doc.nonVisual.forEach(setAnchor);
   return doc;
 }
 
@@ -143,14 +170,20 @@ function writeFixtureFiles(dir: string, doc: FormDocument, senderMode: 'snapshot
   let logic = `package ${doc.go.package}\n\ntype FixtureModel struct{}\n`;
   const paramType = senderMode === 'snapshot' ? 'Sender' : 'EventBox';
   const allHandlers = new Set<string>();
+  const handlerParamsByName = new Map<string, { sig: string; types: string[] } | undefined>();
   const collect = (n: NodeSpec) => {
-    for (const m of Object.values(n.events)) allHandlers.add(m);
+    const sp = getControlSpec(n.type);
+    for (const [evId, m] of Object.entries(n.events)) {
+      allHandlers.add(m);
+      const evSpec = sp?.events.find((e) => e.id === evId);
+      if (evSpec?.handlerParams) handlerParamsByName.set(m, evSpec.handlerParams);
+    }
     for (const s of n.slots ?? []) s.children.forEach(collect);
   };
   collect(doc.root);
   doc.nonVisual.forEach(collect);
   for (const h of [...allHandlers].sort()) {
-    const plan = planEventStub(logic, doc.go.structName, h, paramType);
+    const plan = planEventStub(logic, doc.go.structName, h, paramType, '', handlerParamsByName.get(h));
     expect(plan.kind).toBe('append');
     if (plan.kind === 'append') logic = logic.slice(0, plan.insertOffset) + plan.text;
   }
@@ -204,7 +237,7 @@ describe('real Viva compile, vet and headless contract', () => {
         fs.writeFileSync(fp, fs.readFileSync(fp, 'utf8').replace('package fixture', `package ${pkgName}`));
       }
       const structName = doc.go.structName;
-      importEntries.push({ pkgAlias: `c${idx}`, importPath: `contracttest/${dirName}`, expr: `c${idx}.New${structName}()` });
+      importEntries.push({ pkgAlias: `c${idx}`, importPath: `contracttest/${dirName}`, expr: `func() formAPI { return c${idx}.New${structName}() }` });
       idx++;
     }
 
@@ -238,7 +271,7 @@ describe('real Viva compile, vet and headless contract', () => {
       'func (m *ComplexForm) SharedClick(sender EventBox) {\n\tm.Clicks++\n\t_ = sender.Rect()\n}');
     fs.writeFileSync(cLogicPath, cLogic);
     fs.writeFileSync(cFormPath, fs.readFileSync(cFormPath, 'utf8').replace('package complexpkg', 'package complexpkg'));
-    importEntries.push({ pkgAlias: 'cx', importPath: 'contracttest/complex_case', expr: 'cx.NewComplexForm()' });
+    importEntries.push({ pkgAlias: 'cx', importPath: 'contracttest/complex_case', expr: 'func() formAPI { return cx.NewComplexForm() }' });
 
     // Alignment fixture exercising .Self(...) and flow layout alignment on real Viva headless
     const alignDoc = createDefaultDocument({ structName: 'AlignFixtureForm', fileBase: 'align_fixture', businessModel: 'FixtureModel', width: 800, height: 600 });
@@ -263,13 +296,13 @@ describe('real Viva compile, vet and headless contract', () => {
       const fp = path.join(alignDir, f);
       fs.writeFileSync(fp, fs.readFileSync(fp, 'utf8').replace('package fixture', 'package alignpkg'));
     }
-    importEntries.push({ pkgAlias: 'al', importPath: 'contracttest/align_case', expr: 'al.NewAlignFixtureForm()' });
+    importEntries.push({ pkgAlias: 'al', importPath: 'contracttest/align_case', expr: 'func() formAPI { return al.NewAlignFixtureForm() }' });
 
     // Root headless runner main.go
     const runnerDir = path.join(tempRoot, 'runner');
     fs.mkdirSync(runnerDir, { recursive: true });
     const imports = importEntries.map((e) => `\t${e.pkgAlias} "${e.importPath}"`).join('\n');
-    const casesSlice = importEntries.map((e) => `\t\t{"${e.pkgAlias}", func() formAPI { return ${e.expr} }()},`).join('\n');
+    const casesSlice = importEntries.map((e) => `\t\t{"${e.pkgAlias}", ${e.expr}},`).join('\n');
     const mainGo = `package main
 
 import (
@@ -291,15 +324,16 @@ type formAPI interface {
 
 type entry struct {
 	name string
-	form formAPI
+	make func() formAPI
 }
 
-func runOne(name string, f formAPI) (err error) {
+func runOne(name string, makeFn func() formAPI) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("panic: %v", r)
 		}
 	}()
+	f := makeFn()
 	cfg := f.AppConfig()
 	if cfg.Width <= 0 { cfg.Width = 900 }
 	if cfg.Height <= 0 { cfg.Height = 700 }
@@ -334,7 +368,7 @@ ${casesSlice}
 	}
 	var failed []string
 	for _, c := range cases {
-		if err := runOne(c.name, c.form); err != nil {
+		if err := runOne(c.name, c.make); err != nil {
 			failed = append(failed, c.name + ": " + err.Error())
 		}
 	}
@@ -384,6 +418,19 @@ replace github.com/vivaui/viva => ${VIVA_DIR}
     if (!r.ok) {
       if (KEEP_TEMP) console.log('Temp kept at', tempRoot);
       expect.fail(`headless run failed:\n${r.out.slice(0, 16000)}`);
+    }
+    expect(r.out).toContain('HEADLESS CASES PASSED');
+
+    // Second headless run with Viva dev build tag enabled so attrcheck rules execute and panic on invalid Box chains.
+    r = runCmd('go', ['build', '-tags', 'vivahead dev', '-o', path.join(tempRoot, 'headless_dev_bin'), './runner'], tempRoot);
+    if (!r.ok) {
+      if (KEEP_TEMP) console.log('Temp kept at', tempRoot);
+      expect.fail(`dev runner build failed:\n${r.out.slice(0, 12000)}`);
+    }
+    r = runCmd(path.join(tempRoot, 'headless_dev_bin'), [], tempRoot);
+    if (!r.ok) {
+      if (KEEP_TEMP) console.log('Temp kept at', tempRoot);
+      expect.fail(`dev headless run failed:\n${r.out.slice(0, 20000)}`);
     }
     expect(r.out).toContain('HEADLESS CASES PASSED');
   }, 300000);

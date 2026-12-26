@@ -423,3 +423,70 @@ replace github.com/vivaui/viva => ${VIVA_DIR}
     expect(latest!.nodeBounds[b2.nodeId].w).toBeCloseTo(600, 0);
   }, 120000);
 });
+
+describe('List row template & metadata auto-spec live preview E2E', () => {
+  it('renders bound row strings and auto Rate handle, fires row child event with Sender.Index into xxx.go', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vivav-list-meta-e2e-'));
+    dirs.push(dir);
+    fs.writeFileSync(path.join(dir, 'go.mod'), `module listmetae2e
+
+go 1.26.0
+
+require github.com/vivaui/viva v0.0.0
+
+replace github.com/vivaui/viva => ${VIVA_DIR}
+`);
+    let doc = createDefaultDocument({ structName: 'ListMetaForm', fileBase: 'list_meta', businessModel: '', title: 'ListMeta', width: 560, height: 380 });
+    const lRes = insertFromPalette(doc, { paletteItemId: 'doc116:list', localPoint: { left: 20, top: 20 } });
+    expect(lRes.error).toBeUndefined();
+    doc = lRes.doc;
+    const listNode = findByIdLocal(doc.root, lRes.nodeId)!;
+    expect(listNode.type).toBe('viva.ui.List');
+    const sf = String(listNode.props.stateField || listNode.name);
+    listNode.props.items = ['AlphaRow', 'BetaRow', 'GammaRow'];
+    const rowSlot = listNode.slots!.find((s) => s.id === 'row')!;
+    rowSlot.children.push({
+      id: 'row_label_node', type: 'viva.ui.Text', name: 'RowLabel',
+      props: { text: 'fallback', bindRowData: true, fontSize: 13 }, layout: { mode: 'flow' }, events: {}
+    });
+    rowSlot.children.push({
+      id: 'row_btn_node', type: 'viva.ui.Button', name: 'RowPickBtn',
+      props: { label: 'PickRow' }, layout: { mode: 'flow' }, events: { click: 'RowPick' }
+    });
+
+    const rRes = insertFromPalette(doc, { paletteItemId: 'doc116:rate', localPoint: { left: 320, top: 24 } });
+    expect(rRes.error).toBeUndefined();
+    doc = rRes.doc;
+    const rateNode = findByIdLocal(doc.root, rRes.nodeId)!;
+    expect(rateNode.type.startsWith('viva.meta.')).toBe(true);
+    rateNode.props.h_AllowHalf = true;
+
+    const formGo = formatGoSource(generateFormGo(doc, { previewInstrumentation: true }).rawCode);
+    expect(formGo.error).toBeUndefined();
+    fs.writeFileSync(path.join(dir, 'list_meta_form.go'), formGo.code);
+    fs.writeFileSync(path.join(dir, 'list_meta.go'), `package main
+
+func (m *ListMetaForm) RowPick(s Sender) {
+	m.${sf}Rows[0] = "ClickedViaRow"
+	if s.Index >= 0 {
+		m.${sf}Rows[1] = "IndexChecked"
+	}
+}
+`);
+    const { execFileSync } = await import('node:child_process');
+    execFileSync('go', ['mod', 'tidy'], { cwd: dir, stdio: 'pipe' });
+
+    const formUri = pathToFileURL(path.join(dir, 'list_meta.form.json')).toString();
+    let latest: { texts: string[]; nodeBounds: Record<string, { x: number; y: number; w: number; h: number }> } | undefined;
+    const engine = new PreviewEngine({ onFrame: (_k, f) => { latest = f; } });
+    engines.push(engine);
+    await engine.updateNow(formUri, doc);
+    expect(latest!.texts).toContain('AlphaRow');
+    expect(latest!.texts).toContain('BetaRow');
+    expect(latest!.texts).toContain('PickRow');
+    const rb = latest!.nodeBounds['row_btn_node'];
+    expect(rb && rb.w > 4 && rb.h > 4).toBe(true);
+    await engine.sendInput(formUri, 'click', { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 });
+    expect(latest!.texts).toContain('ClickedViaRow');
+  }, 120000);
+});

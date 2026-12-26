@@ -29,6 +29,8 @@ export interface PropertyViewSpec {
   category: string;
   type: ValueType;
   default: unknown;
+  description?: string;
+  dependsOn?: { key: string; truthy?: boolean; equals?: unknown };
 }
 
 export interface EventViewSpec {

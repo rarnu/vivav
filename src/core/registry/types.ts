@@ -10,6 +10,8 @@ export type ValueType =
   | { kind: 'enum'; options: { label: string; value: string; goExpr?: string }[] }
   | { kind: 'color' }
   | { kind: 'stringList' }
+  | { kind: 'objectList'; itemFields: PropertySpec[] }
+  | { kind: 'icon' }
   | { kind: 'nodeRef' }
   | { kind: 'goExpr' };
 
@@ -24,6 +26,11 @@ export interface PropertySpec {
   boxMethod?: string;
   emitTemplate?: string | ((value: unknown, props: Record<string, unknown>) => string);
   emitIf?: (props: Record<string, unknown>) => boolean;
+  dependsOn?: { key: string; truthy?: boolean; equals?: unknown };
+  goKind?: 'rune';
+  fieldName?: boolean;
+  goTypeStr?: string;
+  goFieldName?: string;
   order?: number;
 }
 
@@ -31,8 +38,17 @@ export interface EventSpec {
   id: string;
   label: string;
   defaultSuffix: string;
-  trigger: { kind: 'boxChain'; expr: string } | { kind: 'stateMethod'; expr: string };
+  trigger:
+    | { kind: 'boxChain'; expr: string }
+    | { kind: 'stateMethod'; expr: string }
+    | { kind: 'callbackField'; expr: string };
   indexExpr?: string;
+  textExpr?: string;
+  valueExpr?: string;
+  unpack?: { names: string[]; okName?: string };
+  customOnly?: boolean;
+  handlerParams?: { sig: string; types: string[] };
+  callbackTpl?: string;
   description: string;
 }
 
@@ -48,6 +64,7 @@ export interface FieldSpec {
   nameExpr: (node: NodeSpec) => string;
   type: string;
   initExpr?: (node: NodeSpec) => string | undefined;
+  initAfterOthers?: boolean;
 }
 
 export interface NodeBuildContext {
@@ -62,6 +79,12 @@ export interface NodeBuildContext {
   closureForSlot(slotId: string): string;
   nullableClosureForSlot(slotId: string): string;
   renderSlotStatements(slotId: string): string;
+  renderSlotRaw?(slotId: string): string;
+  withRowScope?(indexExpr: string, dataExpr: string, render: () => string): string;
+  rowDataExpr?: string;
+  previewInstr?: boolean;
+  anchorExpr?(): string;
+  openExpr?: string;
   hasSlotChildren(slotId: string): boolean;
   eventBlock(bVar: string): string;
 }
@@ -89,8 +112,10 @@ export interface ControlSpec {
   defaultFlowLayout?: Partial<NodeLayout> & { mode?: 'flow' };
   minSize?: { width: number; height: number };
   slots?: SlotSpec[];
-  choiceDrivenSlots?: { choicesProp: string };
+  choiceDrivenSlots?: { choicesProp: string; itemKeyField?: string; slotPrefix?: string };
   programmaticHandle?: boolean;
+  metaHandle?: boolean;
+  resultBoxVar?: string;
   handleLabelProp?: string;
   accepts?: string[];
   rejects?: string[];
@@ -102,6 +127,8 @@ export interface ControlSpec {
   ctor: string;
   customBoxChain?: (ctx: NodeBuildContext, tailChain: string) => string;
   customStatements?: (ctx: NodeBuildContext, tailChain: string) => string;
+  customBlock?: (ctx: NodeBuildContext, tailChain: string) => string;
+  customBlockBoxVar?: boolean;
   slotEmit?: SlotEmitSpec;
   slotSurface?: 'self' | 'wrapper';
   props: PropertySpec[];

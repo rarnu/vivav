@@ -1,7 +1,9 @@
 .vscode/**
 .vscode-test/**
 src/**
-tools/**
+tools/extract-catalog/**
+tools/extract-meta/extractmeta
+tools/extract-meta/*.test
 testdata/**
 .vivav/**
 node_modules/**

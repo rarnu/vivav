@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import type { FormDocument, NodeLayout, NodeSpec, SlotInstance } from './types';
+import { getControlSpec } from './registry/specs';
+import { syncChoiceDrivenSlots } from './registry/factory';
 
 const anchorsSchema = z.object({
   left: z.boolean(),
@@ -108,6 +110,7 @@ export function parseFormDocumentJson(text: string): { doc?: FormDocument; error
     }
     const semantic = validateSemanticConstraints(res.data);
     if (semantic.length > 0) return { errors: semantic };
+    normalizeDynamicSlotsInDoc(res.data);
     return { doc: res.data, errors: [] };
   } catch (err) {
     return { errors: [`JSON 语法错误: ${(err as Error).message}`] };
@@ -147,4 +150,14 @@ function canonicalize(value: unknown): unknown {
     return out;
   }
   return value;
+}
+
+function normalizeDynamicSlotsInDoc(doc: FormDocument): void {
+  const visit = (n: NodeSpec) => {
+    const spec = getControlSpec(n.type);
+    if (spec?.choiceDrivenSlots) syncChoiceDrivenSlots(n, spec);
+    for (const s of n.slots ?? []) s.children.forEach(visit);
+  };
+  visit(doc.root);
+  doc.nonVisual.forEach(visit);
 }

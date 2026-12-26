@@ -225,18 +225,17 @@ export type EventStubPlan =
   | { kind: 'mismatch'; method: GoMethodInfo; expectedParamType: string; suggestion: string }
   | { kind: 'append'; insertOffset: number; text: string; cursorOffsetInInserted: number };
 
-export function planEventStub(src: string, structName: string, methodName: string, paramTypeName: string, bodyPrefix = ''): EventStubPlan {
+export function planEventStub(src: string, structName: string, methodName: string, paramTypeName: string, bodyPrefix = '', customParams?: { sig: string; types: string[] }): EventStubPlan {
   const existing = findMethodOnStruct(src, structName, methodName);
-  const expectedParams = paramTypeName ? [paramTypeName] : [];
+  const expectedParams = customParams ? customParams.types : (paramTypeName ? [paramTypeName] : []);
+  const paramPart = customParams ? customParams.sig : (paramTypeName ? `sender ${paramTypeName}` : '');
   if (existing) {
     const matches = existing.paramTypes.length === expectedParams.length && existing.paramTypes.every((t, idx) => t === expectedParams[idx]);
     if (matches) return { kind: 'exists', bodyStart: existing.bodyStart, name: methodName };
     const receiver = `${existing.receiverName || 'm'} *${structName}`;
-    const paramPart = paramTypeName ? `sender ${paramTypeName}` : '';
     const suggestion = `func (${receiver}) ${methodName}(${paramPart}) {`;
-    return { kind: 'mismatch', method: existing, expectedParamType: paramTypeName, suggestion };
+    return { kind: 'mismatch', method: existing, expectedParamType: paramPart, suggestion };
   }
-  const paramPart = paramTypeName ? `sender ${paramTypeName}` : '';
   const prefix = src.length === 0 || src.trim().length === 0 ? '' : (src.endsWith('\n') ? '\n' : '\n\n');
   let inner: string;
   if (bodyPrefix.trim()) {

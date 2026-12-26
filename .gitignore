@@ -43,3 +43,4 @@ dist/
 out/
 *.vsix
 .vivav/
+tools/extract-meta/extractmeta

@@ -1,21 +1,15 @@
 import type { ControlSpec, FieldSpec, PropertySpec } from './types';
 import { EVT, enumProp, p } from './commonProps';
 import type { NodeSpec } from '../types';
-import { goString } from '../utils';
+import { goString, goNumber } from '../utils';
 import { EXTRA_SPECS } from './extraCoreSpecs';
 
 const uiImport = { path: 'github.com/vivaui/viva/ui' };
 const gfxImport = { path: 'github.com/vivaui/viva/gfx' };
 const cardImport = { path: 'github.com/vivaui/viva/ui/card' };
 
-export const ICON_EXPRS: Record<string, string> = {
-  menu: 'gfx.Icon{ViewBox: 24, Stroke: 2, Cap: gfx.CapRound, Join: gfx.JoinRound, Commands: []gfx.PathCommand{gfx.MoveTo(4, 6), gfx.LineTo(20, 6), gfx.MoveTo(4, 12), gfx.LineTo(20, 12), gfx.MoveTo(4, 18), gfx.LineTo(20, 18)}}',
-  plus: 'gfx.Icon{ViewBox: 24, Stroke: 2, Cap: gfx.CapRound, Join: gfx.JoinRound, Commands: []gfx.PathCommand{gfx.MoveTo(12, 5), gfx.LineTo(12, 19), gfx.MoveTo(5, 12), gfx.LineTo(19, 12)}}',
-  close: 'gfx.Icon{ViewBox: 24, Stroke: 2, Cap: gfx.CapRound, Join: gfx.JoinRound, Commands: []gfx.PathCommand{gfx.MoveTo(6, 6), gfx.LineTo(18, 18), gfx.MoveTo(18, 6), gfx.LineTo(6, 18)}}',
-  check: 'gfx.Icon{ViewBox: 24, Stroke: 2, Cap: gfx.CapRound, Join: gfx.JoinRound, Commands: []gfx.PathCommand{gfx.MoveTo(5, 12), gfx.LineTo(10, 17), gfx.LineTo(19, 7)}}',
-  arrowRight: 'gfx.Icon{ViewBox: 24, Stroke: 2, Cap: gfx.CapRound, Join: gfx.JoinRound, Commands: []gfx.PathCommand{gfx.MoveTo(4, 12), gfx.LineTo(20, 12), gfx.MoveTo(13, 5), gfx.LineTo(20, 12), gfx.LineTo(13, 19)}}',
-  circle: 'gfx.Icon{ViewBox: 24, Stroke: 2, Cap: gfx.CapRound, Join: gfx.JoinRound, Commands: []gfx.PathCommand{gfx.MoveTo(12, 4), gfx.QuadTo(20, 4, 20, 12), gfx.QuadTo(20, 20, 12, 20), gfx.QuadTo(4, 20, 4, 12), gfx.QuadTo(4, 4, 12, 4)}}'
-};
+import { ICON_EXPRS } from './goValue';
+export { ICON_EXPRS };
 
 export function resolveHandleFieldName(n: NodeSpec): string {
   const explicit = typeof n.props.handleField === 'string' ? n.props.handleField.trim() : '';
@@ -30,7 +24,7 @@ export function controlStubBodyPrefix(n: NodeSpec): string {
     const alias = n.name === 'sender' ? `${n.name}Control` : n.name;
     return `${alias} := m.${field}\n_ = ${alias}`;
   }
-  if (spec.programmaticHandle) {
+  if (spec.programmaticHandle || spec.metaHandle) {
     const field = resolveHandleFieldName(n);
     const alias = n.name === 'sender' ? `${n.name}Handle` : n.name;
     return `${alias} := m.${field}\n_ = ${alias}`;
@@ -248,7 +242,15 @@ export const CORE_SPECS: ControlSpec[] = [
     id: 'viva.ui.Text', catalogIds: ['typography'], title: 'Text', titleZh: '文本', defaultBaseName: 'Label',
     adapterKind: 'node', functionalGroup: 'primitives', icon: 'text', defaultSize: { width: 160, height: 24 },
     placement: 'child', previewFidelity: 'full', imports: [uiImport], ctor: 'ui.Text({p.text})',
-    props: [p.text('文本'), p.fontSize(14), p.color(), p.bold(), p.italic(), p.textAlign(), p.visible()],
+    customBoxChain: (ctx, tail) => {
+      const txt = (ctx.prop('bindRowData') && ctx.rowDataExpr) ? ctx.rowDataExpr : ctx.goProp('text');
+      return `ui.Text(${txt})${tail}`;
+    },
+    props: [
+      p.text('文本'),
+      { key: 'bindRowData', label: '绑定 List 行数据文本', category: '数据绑定', type: { kind: 'bool' }, default: false, target: 'ctor' },
+      p.fontSize(14), p.color(), p.bold(), p.italic(), p.textAlign(), p.visible()
+    ],
     events: [EVT.click], defaultEvent: 'click'
   },
   {
@@ -360,29 +362,56 @@ export const CORE_SPECS: ControlSpec[] = [
     adapterKind: 'node', functionalGroup: 'forms', icon: 'input', defaultSize: { width: 220, height: 34 },
     placement: 'child', previewFidelity: 'full', imports: [uiImport],
     ctor: 'ui.TextField({m.handleField}, {p.label}, {p.placeholder})',
+    customBoxChain: (ctx, tail) => {
+      const hf = `m.${resolveHandleFieldName(ctx.node)}`;
+      const opts: string[] = [];
+      const maxLen = Number(ctx.prop('maxLength') ?? 0);
+      if (maxLen > 0) opts.push(`ui.MaxLength(${Math.round(maxLen)})`);
+      if (ctx.prop('selectAllOnFocus')) opts.push('ui.SelectAllOnFocus()');
+      if (ctx.prop('showCount')) opts.push('ui.ShowCount()');
+      const optStr = opts.length ? ', ' + opts.join(', ') : '';
+      return `ui.TextField(${hf}, ${ctx.goProp('label')}, ${ctx.goProp('placeholder')}${optStr})${tail}`;
+    },
     stateFields: [textControlFieldSpec()],
     props: [
       { ...p.handleField(), label: '控件变量名 (*ui.Field)' },
       p.initialStr(''), p.label(''), p.placeholder('请输入'), p.fontSize(14), p.mono(), p.textAlign(),
+      { key: 'maxLength', label: '最大字符数 (MaxLength)', category: '行为', type: { kind: 'number', min: 0, max: 100000 }, default: 0, target: 'ctor' },
+      { key: 'selectAllOnFocus', label: '聚焦时全选 (SelectAllOnFocus)', category: '行为', type: { kind: 'bool' }, default: false, target: 'ctor' },
+      { key: 'showCount', label: '显示字数统计 (ShowCount)', category: '外观', type: { kind: 'bool' }, default: false, target: 'ctor' },
       { ...p.disabled(), target: 'state' }, { ...p.readOnly(), target: 'state' },
       { key: 'password', label: '密码掩码 (Secure)', category: '数据绑定', type: { kind: 'bool' }, default: false, target: 'state' },
       p.visible(), p.tooltip()
     ],
-    events: [EVT.change, EVT.submit], defaultEvent: 'change'
+    events: [
+      { ...EVT.change, textExpr: 'm.{handleField}.Text()' },
+      { ...EVT.submit, textExpr: 'm.{handleField}.Text()' }
+    ], defaultEvent: 'change'
   },
   {
     id: 'viva.ui.TextArea', catalogIds: ['textarea'], title: 'TextArea', titleZh: '多行文本框', defaultBaseName: 'TextArea',
     adapterKind: 'node', functionalGroup: 'forms', icon: 'textarea', defaultSize: { width: 260, height: 96 },
     placement: 'child', previewFidelity: 'full', imports: [uiImport],
     ctor: 'ui.TextArea({m.handleField}, {p.label}, {p.placeholder})',
+    customBoxChain: (ctx, tail) => {
+      const hf = `m.${resolveHandleFieldName(ctx.node)}`;
+      const opts: string[] = [];
+      const maxLen = Number(ctx.prop('maxLength') ?? 0);
+      if (maxLen > 0) opts.push(`ui.MaxLength(${Math.round(maxLen)})`);
+      if (ctx.prop('showCount')) opts.push('ui.ShowCount()');
+      const optStr = opts.length ? ', ' + opts.join(', ') : '';
+      return `ui.TextArea(${hf}, ${ctx.goProp('label')}, ${ctx.goProp('placeholder')}${optStr})${tail}`;
+    },
     stateFields: [textControlFieldSpec()],
     props: [
       { ...p.handleField(), label: '控件变量名 (*ui.Field)' },
       p.initialStr(''), p.label(''), p.placeholder('请输入多行内容'), p.fontSize(14), p.mono(),
+      { key: 'maxLength', label: '最大字符数 (MaxLength)', category: '行为', type: { kind: 'number', min: 0, max: 100000 }, default: 0, target: 'ctor' },
+      { key: 'showCount', label: '显示字数统计 (ShowCount)', category: '外观', type: { kind: 'bool' }, default: false, target: 'ctor' },
       { ...p.disabled(), target: 'state' }, { ...p.readOnly(), target: 'state' },
       p.visible()
     ],
-    events: [EVT.change], defaultEvent: 'change'
+    events: [{ ...EVT.change, textExpr: 'm.{handleField}.Text()' }], defaultEvent: 'change'
   },
   {
     id: 'viva.ui.Checkbox', catalogIds: ['checkbox'], title: 'Checkbox', titleZh: '复选框', defaultBaseName: 'CheckBox',
@@ -414,7 +443,10 @@ export const CORE_SPECS: ControlSpec[] = [
     placement: 'child', previewFidelity: 'full', imports: [uiImport],
     ctor: 'ui.Select({&m.bindField}, {p.choices}, vivavStringLabel)', stateFields: [stringChoicesInitField()],
     props: [p.bindField(''), p.choices(), p.initialStr(''), p.disabled(), p.visible()],
-    events: [EVT.change], defaultEvent: 'change'
+    events: [
+      EVT.change,
+      { id: 'picked', label: 'OnPick', defaultSuffix: 'Pick', trigger: { kind: 'boxChain', expr: 'b.Picked()' }, unpack: { names: ['idx'], okName: 'ok' }, indexExpr: 'idx', description: '用户点选下拉选项时触发，Sender.Index 为选项下标' }
+    ], defaultEvent: 'change'
   },
   {
     id: 'viva.ui.Combobox', catalogIds: ['combobox'], title: 'Combobox', titleZh: '组合框', defaultBaseName: 'Combobox',
@@ -422,7 +454,10 @@ export const CORE_SPECS: ControlSpec[] = [
     placement: 'child', previewFidelity: 'full', imports: [uiImport],
     ctor: 'ui.Combobox({&m.bindField}, {p.choices}, vivavStringLabel, {p.label})', stateFields: [stringChoicesInitField()],
     props: [p.bindField(''), p.choices(), p.initialStr(''), p.label('选择或输入'), p.disabled(), p.visible()],
-    events: [EVT.change], defaultEvent: 'change'
+    events: [
+      EVT.change,
+      { id: 'created', label: 'OnCreate', defaultSuffix: 'Create', trigger: { kind: 'boxChain', expr: 'b.Created()' }, unpack: { names: ['v'], okName: 'ok' }, textExpr: 'v', description: '用户输入并创建新选项时触发，Sender.Text 为新选项文本' }
+    ], defaultEvent: 'change'
   },
   {
     id: 'viva.ui.Choice', catalogIds: ['choice', 'segmented-control'], title: 'Choice', titleZh: '选项组', defaultBaseName: 'Choice',
@@ -478,13 +513,19 @@ export const CORE_SPECS: ControlSpec[] = [
       { key: 'min', label: '最小值 (Min)', category: '数据绑定', type: { kind: 'number' }, default: 0, emitTemplate: '', target: 'ctor' },
       { key: 'max', label: '最大值 (Max)', category: '数据绑定', type: { kind: 'number' }, default: 100, target: 'ctor' },
       { key: 'step', label: '步长 (Step)', category: '数据绑定', type: { kind: 'number' }, default: 1, target: 'ctor' },
+      { key: 'marks', label: '刻度标记 (Marks)', category: '外观', type: { kind: 'objectList', itemFields: [
+        { key: 'Value', label: '刻度值', category: '项字段', type: { kind: 'number' }, default: 0 },
+        { key: 'Label', label: '刻度文字', category: '项字段', type: { kind: 'string' }, default: '' }
+      ] }, goTypeStr: '[]ui.SliderMark', default: [], target: 'ctor' },
       { key: 'initialValue', label: '初始值', category: '数据绑定', type: { kind: 'number' }, default: 50, target: 'state' },
       p.disabled(), p.visible()
     ],
     events: [EVT.change], defaultEvent: 'change',
     customBoxChain: (ctx, tail) => {
       const min = num(ctx.prop('min'), 0), max = num(ctx.prop('max'), 100), step = num(ctx.prop('step'), 1);
-      return `${expandCtor('ui.Slider({&m.stateField})', ctx)}${tail}.Range(${min}, ${max}).Step(${step})`;
+      const marksArr = Array.isArray(ctx.prop('marks')) ? (ctx.prop('marks') as Record<string, unknown>[]) : [];
+      const marksChain = marksArr.length ? '.Marks([]ui.SliderMark{' + marksArr.map((m) => `{Value: ${goNumber(Number(m.Value ?? 0))}, Label: ${goString(String(m.Label ?? ''))}}`).join(', ') + '})' : '';
+      return `${expandCtor('ui.Slider({&m.stateField})', ctx)}${tail}.Range(${min}, ${max}).Step(${step})${marksChain}`;
     }
   },
   {
@@ -542,29 +583,52 @@ export const CORE_SPECS: ControlSpec[] = [
     id: 'viva.ui.Accordion', catalogIds: ['accordion'], title: 'Accordion', titleZh: '折叠组', defaultBaseName: 'Accordion',
     adapterKind: 'node', functionalGroup: 'data', icon: 'accordion', defaultSize: { width: 300, height: 160 },
     placement: 'child', previewFidelity: 'full', imports: [uiImport], isContainer: true, slotSurface: 'wrapper',
-    choiceDrivenSlots: { choicesProp: 'accordionItems' },
-    slots: [{ id: 'item:0', label: '折叠面板 1', dynamicGroup: 'accordionItem', defaultLayout: { mode: 'flow', direction: 'column', gap: 8 } }],
+    choiceDrivenSlots: { choicesProp: 'accordionItems', itemKeyField: '_key', slotPrefix: 'item' },
+    slots: [{ id: 'item:init', label: '折叠面板 1', dynamicGroup: 'accordionItem', defaultLayout: { mode: 'flow', direction: 'column', gap: 8 } }],
     ctor: '',
     customBoxChain: (ctx, tail) => {
-      const items = Array.isArray(ctx.prop('accordionItems')) ? (ctx.prop('accordionItems') as string[]) : [];
-      const itemExprs = items.map((title, i) => {
-        const slotId = `item:${i}`;
+      const items = Array.isArray(ctx.prop('accordionItems')) ? (ctx.prop('accordionItems') as Record<string, unknown>[]) : [];
+      const itemExprs = items.map((it, i) => {
+        const key = typeof it._key === 'string' ? it._key : String(i);
+        const slotId = `item:${key}`;
         const content = ctx.renderSlotStatements(slotId);
         const contentArg = ctx.hasSlotChildren(slotId) ? `func() {\n${content}\n}` : 'nil';
-        return `ui.AccordionItem{Title: ${goString(title)}, Content: ${contentArg}}`;
+        const parts = [`Title: ${goString(String(it.title ?? it.label ?? `折叠面板 ${i + 1}`))}`];
+        if (it.extra && String(it.extra).trim()) parts.push(`Extra: ${goString(String(it.extra))}`);
+        if (it.disabled) parts.push('Disabled: true');
+        parts.push(`Content: ${contentArg}`);
+        return `ui.AccordionItem{${parts.join(', ')}}`;
       });
-      return `${expandCtor('ui.Accordion({m.stateField}, ' + '[]ui.AccordionItem{' + itemExprs.join(', ') + '})', ctx)}${tail}`;
+      const base = `ui.Accordion(m.${stateFieldName(ctx.node)}, []ui.AccordionItem{${itemExprs.join(', ')}})`;
+      return `${base}${tail}`;
     },
     props: [
       stateFieldOpt(),
-      { key: 'accordionItems', label: '折叠项标题列表', category: '数据绑定', type: { kind: 'stringList' }, default: ['折叠面板 1'], target: 'state' }
+      { key: 'accordionItems', label: '折叠面板项 (Items)', category: '集合与数据', type: { kind: 'objectList', itemFields: [
+        { key: 'title', label: '标题', category: '项字段', type: { kind: 'string' }, default: '折叠面板' },
+        { key: 'extra', label: '右侧附加文字', category: '项字段', type: { kind: 'string' }, default: '' },
+        { key: 'disabled', label: '禁用', category: '项字段', type: { kind: 'bool' }, default: false },
+        { key: 'open', label: '初始展开', category: '项字段', type: { kind: 'bool' }, default: false }
+      ] }, default: [{ title: '折叠面板 1', extra: '', disabled: false, open: false }], target: 'state' },
+      { key: 'multiple', label: '允许多个同时展开 (Multiple)', category: '行为', type: { kind: 'bool' }, default: false, target: 'state' },
+      { key: 'borderless', label: '无边框 (Borderless)', category: '外观', type: { kind: 'bool' }, default: false, target: 'state' },
+      { key: 'iconRight', label: '箭头在右侧 (IconRight)', category: '外观', type: { kind: 'bool' }, default: false, target: 'state' },
+      p.visible()
     ],
     stateFields: [{
       nameExpr: (n) => stateFieldName(n, 'AccordionState'),
       type: '*ui.AccordionState',
       initExpr: (n) => {
-        const list = Array.isArray(n.props.accordionItems) ? n.props.accordionItems : [];
-        return `m.${stateFieldName(n, 'AccordionState')} = ui.NewAccordionState(${Math.max(list.length, 1)})`;
+        const items = Array.isArray(n.props.accordionItems) ? (n.props.accordionItems as Record<string, unknown>[]) : [];
+        const sf = stateFieldName(n, 'AccordionState');
+        const lines: string[] = [`m.${sf} = ui.NewAccordionState(${Math.max(items.length, 1)})`];
+        items.forEach((it, i) => {
+          if (it && typeof it === 'object' && it.open) lines.push(`m.${sf}.Open[${i}] = true`);
+        });
+        if (n.props.multiple) lines.push(`m.${sf}.Multiple = true`);
+        if (n.props.borderless) lines.push(`m.${sf}.Borderless = true`);
+        if (n.props.iconRight) lines.push(`m.${sf}.IconRight = true`);
+        return lines.join('\n');
       }
     }],
     events: []
@@ -594,7 +658,7 @@ export const CORE_SPECS: ControlSpec[] = [
     ctor: '',
     customStatements: (ctx, tail) => {
       const choices = Array.isArray(ctx.prop('choices')) ? (ctx.prop('choices') as string[]) : [];
-      const stripExpr = `${expandCtor('ui.Tabs(&m.{bindField}, {p.choices}, vivavStringLabel)', ctx)}${tail}`;
+      const stripExpr = `${expandCtor('ui.Tabs(&m.{bindField}, {p.choices}, vivavStringLabel)', ctx)}${ctx.prop('iconOnly') ? '.TabIconOnly()' : ''}${tail}`;
       const lines: string[] = [];
       lines.push(`b := ${stripExpr}`);
       lines.push(ctx.eventBlock('b'));
@@ -611,9 +675,13 @@ export const CORE_SPECS: ControlSpec[] = [
     stateFields: [stringChoicesInitField()],
     props: [
       p.bindField(''), { key: 'choices', label: '标签标题列表', category: '数据绑定', type: { kind: 'stringList' }, default: ['标签 1', '标签 2'], target: 'ctor' },
+      { key: 'iconOnly', label: '纯图标标签 (TabIconOnly)', category: '外观', type: { kind: 'bool' }, default: false, target: 'ctor' },
       p.initialStr(''), p.visible()
     ],
-    events: [EVT.change], defaultEvent: 'change'
+    events: [
+      EVT.change,
+      { id: 'tabClick', label: 'OnTabClick', defaultSuffix: 'TabClick', trigger: { kind: 'boxChain', expr: 'b.TabClicked()' }, unpack: { names: ['idx'], okName: 'ok' }, indexExpr: 'idx', description: '点击标签页标题时触发（即使点已选中标签也触发），Sender.Index 为标签下标' }
+    ], defaultEvent: 'change'
   },
   {
     id: 'viva.ui.Pagination', catalogIds: ['pagination'], title: 'Pagination', titleZh: '分页条', defaultBaseName: 'Pagination',
@@ -659,7 +727,16 @@ export const CORE_SPECS: ControlSpec[] = [
     props: [
       { key: 'openField', label: '开关字段名', category: '数据绑定', type: { kind: 'string' }, default: '', target: 'state' },
       { key: 'title', label: '抽屉标题', category: '文本', type: { kind: 'string' }, default: '详情', target: 'ctor' },
-      { key: 'initialOpen', label: '初始打开', category: '数据绑定', type: { kind: 'bool' }, default: false, target: 'state' }
+      { key: 'initialOpen', label: '初始打开', category: '数据绑定', type: { kind: 'bool' }, default: false, target: 'state' },
+      { key: 'side', label: '滑出方向 (Side)', category: '外观', type: { kind: 'enum', options: [
+        { value: 'right', label: '右侧 (Right)', goExpr: 'ui.DrawerRight' },
+        { value: 'left', label: '左侧 (Left)', goExpr: 'ui.DrawerLeft' },
+        { value: 'top', label: '顶部 (Top)', goExpr: 'ui.DrawerTop' },
+        { value: 'bottom', label: '底部 (Bottom)', goExpr: 'ui.DrawerBottom' }
+      ] }, default: 'right', target: 'ctor' },
+      { key: 'size', label: '抽屉宽度/高度 (Size, 0 默认)', category: '位置与尺寸', type: { kind: 'number', min: 0 }, default: 0, target: 'ctor' },
+      { key: 'noClose', label: '隐藏关闭按钮 (NoClose)', category: '行为', type: { kind: 'bool' }, default: false, target: 'ctor' },
+      { key: 'nonModal', label: '非模态 (NonModal)', category: '行为', type: { kind: 'bool' }, default: false, target: 'ctor' }
     ],
     stateFields: [{
       nameExpr: (n) => openFieldName(n), type: 'bool',
@@ -696,7 +773,7 @@ for (const s of EXTRA_SPECS) {
   if (s.id === "viva.ui.Textf") { s.programmaticHandle = true; s.handleLabelProp = 'format'; s.props.unshift(p.handleField()); }
   if (s.id === "viva.ui.Dialog") { s.programmaticHandle = true; s.handleLabelProp = 'title'; s.props.unshift(p.handleField()); }
 }
-export const SPEC_MAP: ReadonlyMap<string, ControlSpec> = new Map(CORE_SPECS.map((s) => [s.id, s]));
+export const SPEC_MAP = new Map<string, ControlSpec>(CORE_SPECS.map((s) => [s.id, s]));
 
 export function getControlSpec(id: string): ControlSpec | undefined {
   return SPEC_MAP.get(id);
@@ -786,4 +863,19 @@ function buildBaseSpecs(): ControlSpec[] {
       defaultSize: { width: 100, height: 24 }
     }
   ];
+}
+
+import { registerMetaSpecs } from './metaSpecs';
+registerMetaSpecs(SPEC_MAP);
+
+export function registerControlSpec(spec: ControlSpec): void {
+  SPEC_MAP.set(spec.id, spec);
+}
+
+export function resolveFieldTokens(tpl: string, node: NodeSpec): string {
+  return tpl
+    .replace(/\{handleField\}/g, resolveHandleFieldName(node))
+    .replace(/\{stateField\}/g, resolveStateFieldName(node))
+    .replace(/\{bindField\}/g, bindFieldName(node))
+    .replace(/\{openField\}/g, openFieldName(node));
 }

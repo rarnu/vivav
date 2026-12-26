@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { getControlSpec, controlStubBodyPrefix } from '../core/registry/specs';
+import type { EventSpec } from '../core/registry/types';
 import { findNodeLocationInDoc } from '../core/model/geometry';
 import {
   findGoMethods, findMethodOnStruct, listCompatibleMethods, planEventStub
@@ -95,10 +96,12 @@ export async function triggerEventAction(opts: {
     } else {
       const target = matches[0];
       const expected = paramType;
-      const sigOk = target.paramTypes.length === 1 && target.paramTypes[0] === expected;
+      const expTypes = ev.handlerParams ? ev.handlerParams.types : [expected];
+      const expSig = ev.handlerParams ? ev.handlerParams.sig : `sender ${expected}`;
+      const sigOk = target.paramTypes.length === expTypes.length && target.paramTypes.every((t, i) => t === expTypes[i]);
       if (!sigOk) {
         const pick = await vscode.window.showWarningMessage(
-          `方法 ${currentBound} 的参数签名为 (${target.paramTypes.join(', ')})，与当前 Sender 模式期望的 (${expected}) 不一致`,
+          `方法 ${currentBound} 的参数签名为 (${target.paramTypes.join(', ')})，与事件期望的 (${expSig}) 不一致`,
           '仅修改该方法签名行', '仍然打开'
         );
         if (pick === '仅修改该方法签名行') {
@@ -106,7 +109,7 @@ export async function triggerEventAction(opts: {
           const we = new vscode.WorkspaceEdit();
           const startPos = tdoc.positionAt(target.paramRange.start);
           const endPos = tdoc.positionAt(target.paramRange.end);
-          we.replace(target.uri, new vscode.Range(startPos, endPos), `sender ${expected}`);
+          we.replace(target.uri, new vscode.Range(startPos, endPos), expSig);
           await vscode.workspace.applyEdit(we);
           await tdoc.save();
           await openAtPosition(target.uri, tdoc.positionAt(target.paramRange.start));
@@ -121,7 +124,7 @@ export async function triggerEventAction(opts: {
   // Generate a brand-new handler method name that doesn't collide on struct
   const baseName = currentBound || `${node.name}${ev.defaultSuffix}`;
   const methodName = pickUniqueMethodName(paths.dir, doc.go.structName, baseName);
-  await createStubAndBind(opts, methodName, paramType, paths.logicGoUri, paths.logicGoPath, node);
+  await createStubAndBind(opts, methodName, paramType, paths.logicGoUri, paths.logicGoPath, node, ev);
 }
 
 async function createStubAndBind(
@@ -130,7 +133,8 @@ async function createStubAndBind(
   paramType: string,
   logicUri: vscode.Uri,
   logicPath: string,
-  targetNode?: import('../core/types').NodeSpec
+  targetNode?: import('../core/types').NodeSpec,
+  evSpec?: EventSpec
 ): Promise<void> {
   const { doc, nodeId, eventId, onJsonCommit } = opts;
   let logicDoc: vscode.TextDocument;
@@ -142,7 +146,7 @@ async function createStubAndBind(
     logicDoc = await vscode.workspace.openTextDocument(logicUri);
   }
   const src = logicDoc.getText();
-  const plan = planEventStub(src, doc.go.structName, methodName, paramType, targetNode ? controlStubBodyPrefix(targetNode) : '');
+  const plan = planEventStub(src, doc.go.structName, methodName, paramType, targetNode ? controlStubBodyPrefix(targetNode) : '', evSpec?.handlerParams);
 
   const nextJson = cloneWithNodeEvents(doc, nodeId, { ...findNodeLocationInDoc(doc, nodeId)!.node.events, [eventId]: methodName });
 

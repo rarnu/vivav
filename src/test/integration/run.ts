@@ -190,6 +190,16 @@ func (m *DemoForm) InitialCheck() {
   await waitFor(() => fs.existsSync(markerPath), (v) => v, 10000, 'preview click executes xxx.go handler writing marker file');
   console.log('[vivav-it] live preview frame + click business execution OK');
 
+  // Metadata registry assertions: all 116 doc items mapped, no Card fallback, sync command registered
+  const reg = await import('../../core/registry');
+  assert.strictEqual(reg.DOC_PALETTE_ITEMS.length, 116, 'doc palette has 116 items');
+  for (const item of reg.DOC_PALETTE_ITEMS) {
+    if (item.catalogId !== 'card') assert.notStrictEqual(item.controlSpecId, 'viva.card.Card', item.catalogId + ' must not fall back to Card');
+  }
+  const allCmds = await vscode.commands.getCommands(true);
+  assert.ok(allCmds.includes('vivav.syncVivaMeta'), 'vivav.syncVivaMeta command is registered');
+  console.log('[vivav-it] metadata registry 116 mapping + sync command OK');
+
   console.log('VIVAV_INTEGRATION_ALL_PASSED');
 }
 

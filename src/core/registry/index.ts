@@ -1,10 +1,11 @@
 import type { ControlSpec, PaletteItem, PropertySpec, SlotSpec } from './types';
-import { CORE_SPECS, NON_PALETTE_SYMBOLS, getControlSpec } from './specs';
+import { CORE_SPECS, NON_PALETTE_SYMBOLS, SPEC_MAP, getControlSpec } from './specs';
 import catalogJson from './generated/catalog116.json';
 import inventoryJson from './generated/ui-inventory.json';
 import type { FormDocument, NodeSpec } from '../types';
 import { deepClone } from '../utils';
 import { createRawNode, defaultPropsOf, makeAbsoluteLayout, makeFlowLayout, uniqueName } from './factory';
+import { DEFAULT_META_FILE, registerMetaSpecs, type MetaFile } from './metaSpecs';
 
 export interface CatalogEntry {
   id: string;
@@ -54,8 +55,9 @@ export const DOC_CATEGORIES: { id: NonNullable<PaletteItem['docCategory']>; titl
 
 export { getControlSpec } from './specs';
 
+let ACTIVE_META_IDS = new Set<string>();
 export function allControlSpecs(): ControlSpec[] {
-  return CORE_SPECS;
+  return Array.from(SPEC_MAP.values()).filter((s) => !s.id.startsWith('viva.meta.') || ACTIVE_META_IDS.has(s.id));
 }
 
 export function findControlSpecByCatalogId(catalogId: string): ControlSpec | undefined {
@@ -80,25 +82,96 @@ const docCatToFuncGroup: Record<string, string> = {
   Layout: 'layout', Navigation: 'navigation', Overlays: 'overlays'
 };
 
-// Build 116 doc items: exact 1:1 docCategory + catalogId, mapped to native ControlSpec where available.
-const doc116Items: PaletteItem[] = CATALOG_116.map((entry) => {
-  const spec = findControlSpecByCatalogId(entry.id);
-  const fallbackGroup = docCatToFuncGroup[entry.category] || 'data';
-  return {
-    id: `doc116:${entry.id}`,
-    controlSpecId: spec ? spec.id : 'viva.card.Card',
-    titleZh: entry.titleZh,
-    titleEn: spec ? spec.title : entry.title,
-    icon: spec?.icon || 'box',
-    badge: spec ? (spec.functionalGroup === 'base' ? 'Base' : '文档') : '模板',
-    origin: 'doc116',
-    functionalGroup: spec?.functionalGroup || fallbackGroup,
-    docCategory: entry.category,
-    catalogId: entry.id,
-    presetProps: entry.id === 'progress-ring' ? { circle: true } : undefined,
-    keywords: [entry.id, entry.title.toLowerCase(), entry.titleZh, entry.id.replace(/-/g, '')]
-  };
-});
+// Thin curated overrides for specific catalog entries (never per-field mappings).
+export interface CatalogOverride {
+  nativeSpecId?: string;
+  presetProps?: Record<string, unknown>;
+  badge?: PaletteItem['badge'];
+}
+export const CATALOG_OVERRIDES: Record<string, CatalogOverride> = {
+  sheet: { nativeSpecId: 'viva.ui.Drawer', presetProps: { title: '侧边面板' } },
+  'reorder-list': { nativeSpecId: 'viva.ui.List', presetProps: { enableReorder: true } },
+  tooltip: { nativeSpecId: 'viva.ui.Button', presetProps: { label: '悬停查看提示', tooltip: '提示内容' } },
+  dock: { nativeSpecId: 'viva.ui.Column', badge: '模板', presetProps: {} },
+  graph: { nativeSpecId: 'viva.ui.Slot', badge: '模板', presetProps: {} },
+  'tree-navigation': { nativeSpecId: 'viva.ui.Tree', badge: '模板', presetProps: {} }
+};
+
+function buildDoc116Items(): PaletteItem[] {
+  return CATALOG_116.map((entry) => {
+    const ov = CATALOG_OVERRIDES[entry.id];
+    if (ov?.nativeSpecId && getControlSpec(ov.nativeSpecId)) {
+      const spec = getControlSpec(ov.nativeSpecId)!;
+      return {
+        id: `doc116:${entry.id}`,
+        controlSpecId: spec.id,
+        titleZh: entry.titleZh,
+        titleEn: entry.title,
+        icon: spec.icon || 'box',
+        badge: ov.badge || '文档',
+        origin: 'doc116',
+        functionalGroup: spec.functionalGroup,
+        docCategory: entry.category,
+        catalogId: entry.id,
+        presetProps: ov.presetProps ? deepClone(ov.presetProps) : (entry.id === 'progress-ring' ? { circle: true } : undefined),
+        keywords: [entry.id, entry.title.toLowerCase(), entry.titleZh, entry.id.replace(/-/g, '')]
+      };
+    }
+    const nativeSpec = findControlSpecByCatalogId(entry.id);
+    const metaSpec = META_SPEC_BY_CATALOG.get(entry.id);
+    if (nativeSpec) {
+      return {
+        id: `doc116:${entry.id}`,
+        controlSpecId: nativeSpec.id,
+        titleZh: entry.titleZh,
+        titleEn: nativeSpec.title,
+        icon: nativeSpec.icon || 'box',
+        badge: nativeSpec.functionalGroup === 'base' ? 'Base' : '文档',
+        origin: 'doc116',
+        functionalGroup: nativeSpec.functionalGroup,
+        docCategory: entry.category,
+        catalogId: entry.id,
+        presetProps: entry.id === 'progress-ring' ? { circle: true } : entry.id === 'slider-marks' ? { marks: [{ Value: 0, Label: '0' }, { Value: 50, Label: '50' }, { Value: 100, Label: '100' }] } : undefined,
+        keywords: [entry.id, entry.title.toLowerCase(), entry.titleZh, entry.id.replace(/-/g, '')]
+      };
+    }
+    if (metaSpec) {
+      return {
+        id: `doc116:${entry.id}`,
+        controlSpecId: metaSpec.id,
+        titleZh: entry.titleZh,
+        titleEn: entry.title,
+        icon: 'box',
+        badge: '文档',
+        origin: 'doc116',
+        functionalGroup: metaSpec.functionalGroup,
+        docCategory: entry.category,
+        catalogId: entry.id,
+        presetProps: ov?.presetProps ? deepClone(ov.presetProps) : undefined,
+        keywords: [entry.id, entry.title.toLowerCase(), entry.titleZh, entry.id.replace(/-/g, '')]
+      };
+    }
+    // Explicit template scaffold for non-page recipes (no silent Card fallback).
+    const fallbackSpec = getControlSpec('viva.ui.Column')!;
+    return {
+      id: `doc116:${entry.id}`,
+      controlSpecId: fallbackSpec.id,
+      titleZh: entry.titleZh,
+      titleEn: entry.title,
+      icon: 'box',
+      badge: '模板',
+      origin: 'doc116',
+      functionalGroup: fallbackSpec.functionalGroup,
+      docCategory: entry.category,
+      catalogId: entry.id,
+      presetProps: { __scaffoldReason: META_REASON_BY_CATALOG.get(entry.id) || entry.summaryZh },
+      keywords: [entry.id, entry.title.toLowerCase(), entry.titleZh]
+    };
+  });
+}
+
+let META_SPEC_BY_CATALOG = new Map<string, ControlSpec>();
+let META_REASON_BY_CATALOG = new Map<string, string>();
 
 const nativeFunctionalItems: PaletteItem[] = CORE_SPECS.map((s) => {
   const origin = s.functionalGroup === 'base' ? 'base'
@@ -141,9 +214,33 @@ const PRESET_ITEMS: PaletteItem[] = [
   }
 ];
 
-export const DOC_PALETTE_ITEMS = doc116Items;
+export const DOC_PALETTE_ITEMS: PaletteItem[] = [];
 export const FUNCTIONAL_PALETTE_ITEMS = [...nativeFunctionalItems, ...PRESET_ITEMS];
-export const ALL_PALETTE_ITEMS = [...doc116Items, ...nativeFunctionalItems, ...PRESET_ITEMS];
+export const ALL_PALETTE_ITEMS: PaletteItem[] = [];
+rebuildPaletteArrays(DEFAULT_META_FILE);
+
+function rebuildPaletteArrays(meta: MetaFile): void {
+  META_SPEC_BY_CATALOG = new Map();
+  META_REASON_BY_CATALOG = new Map();
+  for (const e of meta.entries) {
+    if (e.reason) META_REASON_BY_CATALOG.set(e.catalogId, e.reason);
+  }
+  const registered = registerMetaSpecs(SPEC_MAP, meta);
+  for (const [k, v] of registered) META_SPEC_BY_CATALOG.set(k, v);
+  const docItems = buildDoc116Items();
+  ACTIVE_META_IDS = new Set(docItems.filter((d) => d.controlSpecId.startsWith('viva.meta.')).map((d) => d.controlSpecId));
+  for (const k of [...SPEC_MAP.keys()]) {
+    if (k.startsWith('viva.meta.') && !ACTIVE_META_IDS.has(k)) SPEC_MAP.delete(k);
+  }
+  DOC_PALETTE_ITEMS.splice(0, DOC_PALETTE_ITEMS.length, ...docItems);
+  const all = [...docItems, ...nativeFunctionalItems, ...PRESET_ITEMS];
+  ALL_PALETTE_ITEMS.splice(0, ALL_PALETTE_ITEMS.length, ...all);
+}
+
+export function applyMetaFile(meta: MetaFile): number {
+  rebuildPaletteArrays(meta);
+  return META_SPEC_BY_CATALOG.size;
+}
 
 export function getPaletteItem(id: string): PaletteItem | undefined {
   return ALL_PALETTE_ITEMS.find((p) => p.id === id);

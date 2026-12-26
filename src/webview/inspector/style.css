@@ -74,3 +74,18 @@
 .flow-num { width: 50px; margin-left: 2px; padding: 1px 3px; font-size: 11px; }
 
 .dock-info-box { font-size: 11px; line-height: 1.45; color: var(--vscode-textLink-foreground); background: rgba(0,120,212,0.1); border-radius: 4px; padding: 5px 7px; }
+
+.objlist-editor { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 2px 0; }
+.objlist-toolbar { display: flex; justify-content: space-between; align-items: center; font-size: 11px; opacity: 0.85; }
+.objlist-item { border: 1px solid var(--vscode-panel-border, rgba(128,128,128,0.3)); border-radius: 4px; background: var(--vscode-editor-background); }
+.objlist-item-head { display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: rgba(128,128,128,0.06); }
+.objlist-summary { flex: 1; cursor: pointer; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.objlist-item-head button { border: none; background: transparent; color: inherit; cursor: pointer; padding: 1px 5px; border-radius: 3px; }
+.objlist-item-head button:hover:not(:disabled) { background: rgba(128,128,128,0.2); }
+.objlist-item-head button:disabled { opacity: 0.35; cursor: default; }
+.objlist-item-body { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-top: 1px solid rgba(128,128,128,0.15); }
+.objlist-field { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.objlist-field > label { width: 84px; flex-shrink: 0; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.objlist-field > input:not([type=checkbox]):not([type=color]), .objlist-field > select { flex: 1; min-width: 0; }
+.prop-row:has(.objlist-editor) { flex-direction: column; align-items: stretch; }
+.prop-row:has(.objlist-editor) > .prop-label { margin-bottom: 2px; }

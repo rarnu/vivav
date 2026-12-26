@@ -346,6 +346,11 @@ export class SessionCoordinator {
     this.pushInspectorState();
   }
 
+  refreshMetaConsumers(): void {
+    this.pushPaletteState();
+    this.pushInspectorState();
+  }
+
   private pushPaletteState(): void {
     if (!this.paletteView) return;
     const toView = (item: (typeof FUNCTIONAL_PALETTE_ITEMS)[number]): PaletteItemView => {
@@ -394,7 +399,8 @@ export class SessionCoordinator {
       let propViews = specMap.get(key);
       if (!propViews) {
         propViews = spec.props.map((p) => ({
-          key: p.key, label: p.label, category: p.category, type: p.type, default: p.default
+          key: p.key, label: p.label, category: p.category, type: p.type, default: p.default,
+          description: p.description, dependsOn: p.dependsOn
         }));
         if (spec.placement !== 'formOverlay') {
           propViews.push({

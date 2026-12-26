@@ -2,7 +2,8 @@ import type {
   FormDocument, NodeLayout, NodeSpec, SlotInstance, SlotLayout
 } from '../types';
 import {
-  convertLayoutToMode, createRawNode, makeAbsoluteLayout, uniqueName
+  convertLayoutToMode, createRawNode, makeAbsoluteLayout, uniqueName,
+  syncChoiceDrivenSlots as syncChoiceDrivenSlotsFromFactory
 } from '../registry/factory';
 import { getControlSpec } from '../registry/specs';
 import { getPaletteItem } from '../registry';
@@ -142,18 +143,10 @@ export function insertFromPalette(doc: FormDocument, input: InsertFromPaletteInp
   return { doc: next, nodeId: newNode.id };
 }
 
-function nodeSlotsRefreshChoiceDriven(node: NodeSpec, spec: ReturnType<typeof getControlSpec>, w: number, h: number): void {
-  if (!spec?.choiceDrivenSlots || !node.slots) return;
-  const arr = node.props[spec.choiceDrivenSlots.choicesProp];
-  const list = Array.isArray(arr) ? arr : [];
-  const tpl = spec.slots?.[0]?.defaultLayout ?? { mode: 'flow' };
-  while (node.slots.length < Math.max(1, list.length)) {
-    const i = node.slots.length;
-    node.slots.push({ id: `tab:${i}`, label: String(list[i] ?? `项 ${i + 1}`), layout: deepClone(tpl), children: [] });
-  }
-  while (node.slots.length > Math.max(1, list.length)) node.slots.pop();
-  node.slots.forEach((s, i) => { if (list[i] !== undefined) s.label = String(list[i]); });
+function nodeSlotsRefreshChoiceDriven(node: NodeSpec, spec: ReturnType<typeof getControlSpec>, _w: number, _h: number): void {
+  if (spec?.choiceDrivenSlots) syncChoiceDrivenSlotsFromFactory(node, spec);
 }
+
 
 export function moveNodesByDelta(doc: FormDocument, ids: string[], dx: number, dy: number, geom?: GeometryMaps, snap = true): FormDocument {
   const next = cloneDoc(doc);
@@ -280,7 +273,12 @@ export function updateProps(doc: FormDocument, nodeIds: string[], patch: Record<
       void names;
     }
   }
-  for (const key of ['bindField', 'stateField', 'openField']) {
+  const fieldKeys = new Set<string>(['bindField', 'stateField', 'openField', 'handleField', 'fieldVarName', 'dateField', 'timeField', 'tagsField', 'multiStateField']);
+  for (const nodeId of nodeIds) {
+    const sp = getControlSpec(findNodeLocationInDoc(doc, nodeId)?.node.type || '');
+    for (const pr of sp?.props ?? []) if (pr.fieldName) fieldKeys.add(pr.key);
+  }
+  for (const key of fieldKeys) {
     if (key in patch && patch[key] !== '' && typeof patch[key] === 'string') {
       if (!isGoIdentifier(patch[key] as string)) {
         return { doc, error: `字段 ${key} 的值 "${patch[key]}" 不是合法的 Go 标识符` };
@@ -309,19 +307,9 @@ export function updateProps(doc: FormDocument, nodeIds: string[], patch: Record<
   return { doc: next };
 }
 
-function syncChoiceSlots(node: NodeSpec, choicesProp: string, doc: FormDocument): void {
+function syncChoiceSlots(node: NodeSpec, _choicesProp: string, _doc: FormDocument): void {
   const spec = getControlSpec(node.type);
-  if (!spec?.slots || !node.slots) return;
-  const arr = Array.isArray(node.props[choicesProp]) ? (node.props[choicesProp] as string[]) : [];
-  const count = Math.max(1, arr.length);
-  const isTab = choicesProp === 'choices';
-  const tpl = spec.slots[0].defaultLayout;
-  while (node.slots.length < count) {
-    const i = node.slots.length;
-    node.slots.push({ id: `${isTab ? 'tab' : 'item'}:${i}`, label: String(arr[i] ?? `项 ${i + 1}`), layout: deepClone(tpl), children: [] });
-  }
-  while (node.slots.length > count) node.slots.pop();
-  node.slots.forEach((s, i) => { s.label = String(arr[i] ?? `项 ${i + 1}`); });
+  if (spec?.choiceDrivenSlots) syncChoiceDrivenSlotsFromFactory(node, spec);
 }
 
 export function updateSlotLayout(doc: FormDocument, nodeId: string, slotId: string, patch: Partial<SlotLayout>): FormDocument {
