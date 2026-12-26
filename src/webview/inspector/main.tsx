@@ -233,8 +233,41 @@ function TextLikeRow({ label, value, onCommit, number, mono }: { label: string; 
 
 function LayoutPositionEditor({ nodes }: { nodes: SelectedNodePayload[] }): React.JSX.Element {
   const first = nodes[0];
+  const alignMode = String(first.values.align ?? 'none');
+  if (alignMode !== 'none' && first.placement !== 'formOverlay') {
+    const ids = nodes.map((n) => n.id);
+    const isHorizBar = alignMode === 'top' || alignMode === 'bottom';
+    const thickness = first.layout.mode === 'absolute'
+      ? (isHorizBar ? first.layout.height : first.layout.width)
+      : (isHorizBar
+        ? (typeof first.layout.height === 'number' ? first.layout.height : 32)
+        : (typeof first.layout.width === 'number' ? first.layout.width : 120));
+    const changeThickness = (val: number) => {
+      if (val <= 0) return;
+      if (first.layout.mode === 'absolute') {
+        post({ type: 'resizeNode', nodeId: first.id, patch: isHorizBar ? { height: val } : { width: val } });
+      } else {
+        post({ type: 'updateNodeLayoutFlow', nodeIds: ids, patch: isHorizBar ? { height: val } : { width: val } });
+      }
+    };
+    return (
+      <>
+        <div className="dock-info-box">
+          {alignMode === 'top' && 'alTop：顶部停靠，横向占满父容器；优先于 Left/Right 排布。'}
+          {alignMode === 'bottom' && 'alBottom：底部停靠，横向占满父容器；优先于 Left/Right 排布。'}
+          {alignMode === 'left' && 'alLeft：左侧停靠，占满 Top/Bottom 之外剩余高度。'}
+          {alignMode === 'right' && 'alRight：右侧停靠，占满 Top/Bottom 之外剩余高度。'}
+          {alignMode === 'client' && 'alClient：自动填满除其它停靠控件外的全部剩余空间。'}
+        </div>
+        {alignMode !== 'client' && (
+          <div className="pos-grid">
+            <NumCell label={isHorizBar ? 'Height 条高' : 'Width 条宽'} value={thickness} onChange={changeThickness} />
+          </div>
+        )}
+      </>
+    );
+  }
   if (first.placement === 'formOverlay') {
-    const w = Number(first.values.width ?? 0), h = Number(first.values.height ?? 0);
     return (
       <div className="overlay-pos-note">浮层容器：尺寸在下方属性 Width / Height 设置，由 Viva 居中布局</div>
     );
@@ -256,19 +289,77 @@ function LayoutPositionEditor({ nodes }: { nodes: SelectedNodePayload[] }): Reac
             <AnchorsDiagram anchors={l.anchors} onToggle={(k) => upd({ anchors: { [k]: !l.anchors[k] } })} />
           </div>
         </div>
+        {first.parentId && (
+          <div className="prop-row">
+            <span />
+            <button className="link-btn" onClick={() => post({ type: 'focusDesignerNode', nodeId: first.parentId! })}>选中父容器调整体对齐 (Items/Justify)</button>
+          </div>
+        )}
       </>
     );
   }
   if (l.mode === 'flow') {
+    const ids = nodes.map((n) => n.id);
+    const updFlow = (patch: Record<string, unknown>) => post({ type: 'updateNodeLayoutFlow', nodeIds: ids, patch });
+    const margin = l.margin ?? [0, 0, 0, 0];
+    const setMargin = (idx: number, val: number) => {
+      const next: [number, number, number, number] = [margin[0], margin[1], margin[2], margin[3]];
+      next[idx] = val;
+      updFlow({ margin: next });
+    };
     return (
-      <div className="pos-grid">
-        <FlowWidthCell label="宽度" value={l.width} onChange={(v) => post({ type: 'updateNodeLayoutFlow', nodeIds: nodes.map((n) => n.id), patch: { width: v } })} />
-        <FlowWidthCell label="高度" value={l.height} onChange={(v) => post({ type: 'updateNodeLayoutFlow', nodeIds: nodes.map((n) => n.id), patch: { height: v } })} />
-        <NumCell label="Grow" value={l.grow ?? 0} onChange={(v) => post({ type: 'updateNodeLayoutFlow', nodeIds: nodes.map((n) => n.id), patch: { grow: v } })} />
-      </div>
+      <>
+        <div className="prop-row">
+          <span className="prop-label" title="对应 Viva .Self(...)（交叉轴对齐，Align=None 时生效）">交叉轴对齐 (Self)</span>
+          <div className="prop-editor">
+            <select value={l.alignSelf || ''} onChange={(e) => updFlow({ alignSelf: e.target.value })}>
+              <option value="">默认（跟随容器 Items）</option>
+              <option value="start">起始对齐 (ui.Start)</option>
+              <option value="center">居中对齐 (ui.Center)</option>
+              <option value="end">末尾对齐 (ui.End)</option>
+              <option value="stretch">拉伸铺满 (ui.Stretch)</option>
+              <option value="baseline">文本基线对齐 (ui.Baseline)</option>
+            </select>
+          </div>
+        </div>
+        <div className="pos-grid">
+          <FlowSizeSelect label="宽度" value={l.width} onChange={(v) => updFlow({ width: v })} />
+          <FlowSizeSelect label="高度" value={l.height} onChange={(v) => updFlow({ height: v })} />
+          <NumCell label="Grow" value={l.grow ?? 0} onChange={(v) => updFlow({ grow: v })} />
+          <NumCell label="Shrink" value={l.shrink ?? 1} onChange={(v) => updFlow({ shrink: v })} />
+        </div>
+        <div className="margin-box">
+          <div className="margin-title">外边距 Margin（上 / 右 / 下 / 左）</div>
+          <div className="margin-grid">
+            <NumCell label="上" value={margin[0]} onChange={(v) => setMargin(0, v)} />
+            <NumCell label="右" value={margin[1]} onChange={(v) => setMargin(1, v)} />
+            <NumCell label="下" value={margin[2]} onChange={(v) => setMargin(2, v)} />
+            <NumCell label="左" value={margin[3]} onChange={(v) => setMargin(3, v)} />
+          </div>
+        </div>
+      </>
     );
   }
   return <div className="overlay-pos-note">多选混排布局项请在画布上拖动或对齐</div>;
+}
+
+function FlowSizeSelect({ label, value, onChange }: { label: string; value: number | 'auto' | 'fill' | undefined; onChange: (v: number | 'auto' | 'fill') => void }): React.JSX.Element {
+  const v = value === undefined ? 'auto' : String(value);
+  const isPreset = v === 'auto' || v === 'fill';
+  return (
+    <label className="num-cell">
+      <span>{label}</span>
+      <select value={isPreset ? v : 'custom'} onChange={(e) => {
+        if (e.target.value === 'auto' || e.target.value === 'fill') onChange(e.target.value);
+        else if (e.target.value === 'custom' && isPreset) onChange(80);
+      }}>
+        <option value="auto">auto 自适应</option>
+        <option value="fill">fill 填满</option>
+        <option value="custom">{isPreset ? '数值…' : v}</option>
+      </select>
+      {!isPreset && <input className="flow-num" type="number" value={value} onChange={(e) => { const n = Number(e.target.value); if (n > 0) onChange(n); }} />}
+    </label>
+  );
 }
 
 function NumCell({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }): React.JSX.Element {

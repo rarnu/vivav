@@ -63,3 +63,14 @@
 .event-row.bound .ev-display { color: var(--vscode-symbolIcon-methodForeground, #b5cea8); font-weight: 600; }
 .ev-actions { display: flex; gap: 2px; }
 .ev-btn { padding: 2px 6px; font-size: 11px; line-height: 16px; }
+
+.align-preset-row { display: flex; align-items: flex-start; gap: 6px; }
+.align-preset-grid { display: grid; grid-template-columns: repeat(3, 26px); gap: 3px; }
+.ap-cell { padding: 0; height: 24px; font-size: 11px; background: var(--vscode-input-background); color: var(--vscode-foreground); border: 1px solid rgba(128,128,128,0.3); }
+.ap-cell.active, .ap-cell:hover { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: var(--vscode-focusBorder); }
+.margin-box { margin-top: 3px; padding: 4px; background: rgba(128,128,128,0.05); border-radius: 4px; }
+.margin-title { font-size: 10.5px; color: var(--vscode-descriptionForeground); margin-bottom: 3px; }
+.margin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.flow-num { width: 50px; margin-left: 2px; padding: 1px 3px; font-size: 11px; }
+
+.dock-info-box { font-size: 11px; line-height: 1.45; color: var(--vscode-textLink-foreground); background: rgba(0,120,212,0.1); border-radius: 4px; padding: 5px 7px; }

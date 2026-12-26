@@ -5,7 +5,8 @@ import type {
 import type { ControlSpec, NodeBuildContext, PropertySpec } from '../registry/types';
 import { getControlSpec } from '../registry/specs';
 import { bindFieldName, openFieldName, resolveStateFieldName, resolveHandleFieldName } from '../registry/specs';
-import { goColor, goNumber, goString, pascalCase } from '../utils';
+import { goColor, goNumber, goString } from '../utils';
+import { dockSizeOf, partitionDockChildren } from '../model/dock';
 
 export interface CodegenOptions {
   senderMode?: SenderMode;
@@ -248,7 +249,7 @@ ${viewBody || '\t_ = m'}
   }
 
   // ---- Closure-scoped helpers ----
-  function renderNodeStatements(node: NodeSpec, isRoot: boolean): string {
+  function renderNodeStatements(node: NodeSpec, isRoot: boolean, layoutChainOverride?: string): string {
     const spec = getControlSpec(node.type);
     if (!spec) return `// vivav: 跳过未知控件类型 ${node.type} (${node.name})`;
     if (spec.placement === 'formOverlay' && !isRoot) return ''; // hoisted to View tail
@@ -258,7 +259,10 @@ ${viewBody || '\t_ = m'}
 
     const hasDisProp = spec.props.some((p) => p.key === 'disabled');
     const handleDisChain = spec.programmaticHandle && !isRoot && hasDisProp ? `.Disabled(m.${resolveHandleFieldName(node)}.Disabled)` : '';
-    const tailChain = (spec.placement === 'formOverlay' ? '' : renderLayoutChain(node.layout, isRoot, false)) + renderBoxPropChain(spec, effectivePropsFor(node)) + handleDisChain;
+    const layoutPart = layoutChainOverride !== undefined
+      ? layoutChainOverride
+      : (spec.placement === 'formOverlay' ? '' : renderLayoutChain(node.layout, isRoot, false));
+    const tailChain = layoutPart + renderBoxPropChain(spec, effectivePropsFor(node)) + handleDisChain;
 
     const ctx = makeBuildContext(node, tailChain);
 
@@ -419,7 +423,33 @@ ${viewBody || '\t_ = m'}
   }
 
   function renderSlotChildren(slot: SlotInstance): string {
-    return slot.children.map((c) => renderNodeStatements(c, false)).filter((s) => s.trim().length > 0).join('\n');
+    const part = partitionDockChildren(slot.children);
+    if (!part.hasDock) {
+      return slot.children.map((c) => renderNodeStatements(c, false)).filter((s) => s.trim().length > 0).join('\n');
+    }
+    const renderGroup = (nodes: NodeSpec[], chainFn: (n: NodeSpec) => string) =>
+      nodes.map((n) => {
+        const spec = getControlSpec(n.type)!;
+        const chain = chainFn(n);
+        void spec;
+        return renderNodeStatements(n, false, chain);
+      }).filter((s) => s.trim().length > 0).join('\n');
+
+    const topStmts = renderGroup(part.top, (n) => `.FillWidth().Height(${dockSizeOf(n, 'height', getControlSpec(n.type)!.defaultSize.height)})`);
+    const bottomStmts = renderGroup(part.bottom, (n) => `.FillWidth().Height(${dockSizeOf(n, 'height', getControlSpec(n.type)!.defaultSize.height)})`);
+    const leftStmts = renderGroup(part.left, (n) => `.Width(${dockSizeOf(n, 'width', getControlSpec(n.type)!.defaultSize.width)}).FillHeight()`);
+    const rightStmts = renderGroup(part.right, (n) => `.Width(${dockSizeOf(n, 'width', getControlSpec(n.type)!.defaultSize.width)}).FillHeight()`);
+    const clientStmts = renderGroup(part.client, () => `.Fill().Grow(1)`);
+
+    // Delphi Align semantics: Top/Bottom get priority over Left/Right; Client fills the remainder.
+    // Outer vertical Column stacks Top -> Middle(Row) -> Bottom, so Left/Right/Client height is
+    // strictly bounded between Top and Bottom. Middle Row places Left -> Client(grow) -> Right.
+    const middleInner = [leftStmts, clientStmts, rightStmts].filter((s) => s.trim().length > 0).join('\n');
+    const middleRow = `ui.Row().FillWidth().Grow(1).Children(func() {\n${middleInner}\n})`;
+    const dockBody = [topStmts, middleRow, bottomStmts].filter((s) => s.trim().length > 0).join('\n');
+    const dockBlock = `ui.Column().Fill().Children(func() {\n${dockBody}\n})`;
+    const freeStmts = part.free.map((c) => renderNodeStatements(c, false)).filter((s) => s.trim().length > 0).join('\n');
+    return [dockBlock, freeStmts].filter((s) => s.trim().length > 0).join('\n');
   }
 
   function makeBuildContext(node: NodeSpec, tailChain: string): NodeBuildContext {
@@ -531,6 +561,10 @@ ${viewBody || '\t_ = m'}
     else if (layout.height === 'fill') out += '.FillHeight()';
     if (layout.grow !== undefined && layout.grow !== 0) out += `.Grow(${goNumber(layout.grow)})`;
     if (layout.shrink !== undefined && layout.shrink !== 0) out += `.Shrink(${goNumber(layout.shrink)})`;
+    if (layout.alignSelf) {
+      const selfExpr = alignConstExpr(layout.alignSelf, 'self');
+      if (selfExpr) out += `.Self(${selfExpr})`;
+    }
     if (layout.margin && layout.margin.some((v) => v !== 0)) {
       out += `.MarginSides(${layout.margin.map(goNumber).join(', ')})`;
     }
@@ -651,14 +685,17 @@ function defaultSlot(node: NodeSpec, slotId: string): SlotInstance {
   };
 }
 
-function alignConstExpr(name: string, kind: 'justify' | 'items'): string {
+function alignConstExpr(name: string, kind: 'justify' | 'items' | 'self'): string {
   const validJustify: Record<string, string> = {
     start: 'ui.Start', center: 'ui.Center', end: 'ui.End', between: 'ui.Between'
   };
   const validItems: Record<string, string> = {
     start: 'ui.Start', center: 'ui.Center', end: 'ui.End', stretch: 'ui.Stretch', baseline: 'ui.Baseline'
   };
-  return (kind === 'justify' ? validJustify : validItems)[name] ?? '';
+  const validSelf: Record<string, string> = {
+    start: 'ui.Start', center: 'ui.Center', end: 'ui.End', stretch: 'ui.Stretch', baseline: 'ui.Baseline'
+  };
+  return (kind === 'justify' ? validJustify : kind === 'items' ? validItems : validSelf)[name] ?? '';
 }
 
 function effectivePropsStatic(spec: ControlSpec, node: NodeSpec): Record<string, unknown> {

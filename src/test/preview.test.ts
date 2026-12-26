@@ -3,10 +3,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PreviewEngine } from '../core/preview/previewEngine';
+import { PreviewEngine, type PreviewFrame } from '../core/preview/previewEngine';
 import { formatGoSource, generateFormGo } from '../core/codegen/generate';
 import { createDefaultDocument } from '../core/registry/factory';
-import { insertFromPalette } from '../core/model/commands';
+import { insertFromPalette, updateProps } from '../core/model/commands';
 import type { FormDocument } from '../core/types';
 
 const VIVA_DIR = process.env.VIVA_LOCAL_PATH || '/Users/rarnu/Code/github/viva';
@@ -295,5 +295,131 @@ func (m *InputDemoForm) FillEdit1(sender Sender) {
     const btnR = latest!.nodeBounds[bRes.nodeId];
     await engine.sendInput(formUri, 'click', { x: btnR.x + btnR.w / 2, y: btnR.y + btnR.h / 2 });
     expect(latest!.texts).toContain('CodeWrittenValue');
+  }, 120000);
+});
+
+describe('Delphi Align dock geometry and priority rules (real Viva layout)', () => {
+  it('Top/Bottom > Left/Right and Client fills remainder on 800x560 and after resize to 1000x700', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vivav-dock-test-'));
+    dirs.push(dir);
+    fs.writeFileSync(path.join(dir, 'go.mod'), `module dockprevtest
+
+go 1.26.0
+
+require github.com/vivaui/viva v0.0.0
+
+replace github.com/vivaui/viva => ${VIVA_DIR}
+`);
+    const doc = createDefaultDocument({ structName: 'DockGeoForm', fileBase: 'dock_geo', businessModel: '', title: 'Dock', width: 800, height: 560 });
+    doc.go.businessModel = '';
+    const rootSlot = doc.root.slots![0];
+    rootSlot.layout.mode = 'flow'; // root flow with docked children uses dock structure inside Children
+
+    const mk = (id: string, name: string, type: string, align: string, w: number, h: number) => ({
+      id, type, name, props: { align, width: w, height: h, ...(type === 'viva.ui.Button' ? { label: name } : {}), ...(type === 'viva.ui.TextField' ? { handleField: name } : {}) },
+      layout: { mode: 'absolute' as const, left: 0, top: 0, width: w, height: h, rightOffset: 0, bottomOffset: 0, anchors: { left: true, top: true, right: false, bottom: false } },
+      events: {}
+    });
+    const ids = { top: 'dock_top', bottom: 'dock_bottom', left: 'dock_left', right: 'dock_right', client: 'dock_client' };
+    rootSlot.children.push(mk(ids.top, 'TopBox', 'viva.ui.Button', 'top', 200, 34));
+    rootSlot.children.push(mk(ids.bottom, 'BotBox', 'viva.ui.Button', 'bottom', 200, 40));
+    rootSlot.children.push(mk(ids.left, 'LeftBox', 'viva.ui.Column', 'left', 200, 300));
+    rootSlot.children.push(mk(ids.right, 'RightBox', 'viva.ui.Column', 'right', 150, 300));
+    rootSlot.children.push(mk(ids.client, 'ClientBox', 'viva.ui.Column', 'client', 100, 100));
+
+    const formGo = formatGoSource(generateFormGo(doc).rawCode);
+    expect(formGo.error).toBeUndefined();
+    fs.writeFileSync(path.join(dir, 'dock_geo_form.go'), formGo.code);
+    fs.writeFileSync(path.join(dir, 'dock_geo.go'), 'package main\n');
+
+    const { execFileSync } = await import('node:child_process');
+    execFileSync('go', ['mod', 'tidy'], { cwd: dir, stdio: 'pipe' });
+
+    const formUri = pathToFileURL(path.join(dir, 'dock_geo.form.json')).toString();
+    let latest: PreviewFrame | undefined;
+    const engine = new PreviewEngine({ onFrame: (_k, f) => { latest = f; } });
+    engines.push(engine);
+    await engine.updateNow(formUri, doc);
+    expect(latest).toBeTruthy();
+
+    const nb = () => latest!.nodeBounds;
+    const closeTo = (actual: number, expected: number, label: string) => {
+      expect(Math.abs(actual - expected), `${label}: expected ~${expected}, got ${actual}`).toBeLessThanOrEqual(1);
+    };
+    const assertLayout = (W: number, H: number) => {
+      const b = nb();
+      // Top strip
+      closeTo(b[ids.top].x, 0, 'top.x'); closeTo(b[ids.top].y, 0, 'top.y');
+      closeTo(b[ids.top].w, W, 'top.w'); closeTo(b[ids.top].h, 34, 'top.h');
+      // Bottom strip
+      closeTo(b[ids.bottom].x, 0, 'bottom.x'); closeTo(b[ids.bottom].y, H - 40, 'bottom.y');
+      closeTo(b[ids.bottom].w, W, 'bottom.w'); closeTo(b[ids.bottom].h, 40, 'bottom.h');
+      // Left dock starts BELOW Top and ends ABOVE Bottom -> Top/Bottom priority > Left/Right
+      closeTo(b[ids.left].x, 0, 'left.x'); closeTo(b[ids.left].y, 34, 'left.y');
+      closeTo(b[ids.left].w, 200, 'left.w'); closeTo(b[ids.left].h, H - 34 - 40, 'left.h');
+      // Right dock
+      closeTo(b[ids.right].x, W - 150, 'right.x'); closeTo(b[ids.right].y, 34, 'right.y');
+      closeTo(b[ids.right].w, 150, 'right.w'); closeTo(b[ids.right].h, H - 34 - 40, 'right.h');
+      // Client fills exact remainder
+      closeTo(b[ids.client].x, 200, 'client.x'); closeTo(b[ids.client].y, 34, 'client.y');
+      closeTo(b[ids.client].w, W - 200 - 150, 'client.w'); closeTo(b[ids.client].h, H - 34 - 40, 'client.h');
+    };
+
+    assertLayout(800, 560);
+    const fAfter = await engine.resizePreview(formUri, 1000, 700);
+    if (fAfter) latest = fAfter;
+    assertLayout(1000, 700);
+  }, 120000);
+});
+
+describe('Dock order drag/reorder in preview changes which control is on top', () => {
+  it('two alTop controls swap vertical positions after reorderDockGroup', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vivav-dock-swap-'));
+    dirs.push(dir);
+    fs.writeFileSync(path.join(dir, 'go.mod'), `module dockswap
+
+go 1.26.0
+
+require github.com/vivaui/viva v0.0.0
+
+replace github.com/vivaui/viva => ${VIVA_DIR}
+`);
+    let doc = createDefaultDocument({ structName: 'SwapForm', fileBase: 'swap', businessModel: '', width: 600, height: 400 });
+    doc.go.businessModel = '';
+    const b1 = insertFromPalette(doc, { paletteItemId: 'ctl:viva.ui.Button' });
+    doc = updateProps(b1.doc, [b1.nodeId], { align: 'top', label: 'FirstButton' }).doc;
+    doc.root.slots![0].children.find((n) => n.id === b1.nodeId)!.layout = { mode: 'absolute', left: 10, top: 10, width: 96, height: 32, rightOffset: 494, bottomOffset: 358, anchors: { left: true, top: true, right: false, bottom: false } };
+
+    const b2 = insertFromPalette(doc, { paletteItemId: 'ctl:viva.ui.TextField' });
+    doc = updateProps(b2.doc, [b2.nodeId], { align: 'top' }).doc;
+    doc.root.slots![0].children.find((n) => n.id === b2.nodeId)!.layout = { mode: 'absolute', left: 10, top: 50, width: 200, height: 34, rightOffset: 390, bottomOffset: 316, anchors: { left: true, top: true, right: false, bottom: false } };
+
+    const writePair = (d: FormDocument) => {
+      const fg = formatGoSource(generateFormGo(d).rawCode);
+      expect(fg.error).toBeUndefined();
+      fs.writeFileSync(path.join(dir, 'swap_form.go'), fg.code);
+      fs.writeFileSync(path.join(dir, 'swap.go'), 'package main\n');
+    };
+    writePair(doc);
+    const { execFileSync } = await import('node:child_process');
+    execFileSync('go', ['mod', 'tidy'], { cwd: dir, stdio: 'pipe' });
+
+    const formUri = pathToFileURL(path.join(dir, 'swap.form.json')).toString();
+    let latest: PreviewFrame | undefined;
+    const engine = new PreviewEngine({ onFrame: (_k, f) => { latest = f; } });
+    engines.push(engine);
+    await engine.updateNow(formUri, doc);
+    expect(latest!.nodeBounds[b1.nodeId].y).toBeCloseTo(0, 0);
+    expect(latest!.nodeBounds[b2.nodeId].y).toBeCloseTo(32, 0);
+
+    // Simulate user dragging Edit above Button1 -> reorderDockGroup
+    const { reorderDockGroup } = await import('../core/model/commands');
+    const swapped = reorderDockGroup(doc, [b2.nodeId], 0);
+    writePair(swapped);
+    await engine.updateNow(formUri, swapped);
+    expect(latest!.nodeBounds[b2.nodeId].y).toBeCloseTo(0, 0);
+    expect(latest!.nodeBounds[b1.nodeId].y).toBeCloseTo(34, 0);
+    // Widths remain full window width
+    expect(latest!.nodeBounds[b2.nodeId].w).toBeCloseTo(600, 0);
   }, 120000);
 });

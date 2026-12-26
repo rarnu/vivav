@@ -188,7 +188,8 @@ function App(): React.JSX.Element {
           const thresh = 5 / zoomRef.current;
           let bestX: { delta: number; pos: number } | null = null;
           let bestY: { delta: number; pos: number } | null = null;
-          if (!ev.altKey) {
+          const isDockPrimary = primaryIsDocked(currentDoc, d.primaryId);
+          if (!ev.altKey && !isDockPrimary) {
             for (const pe of pEdgesX) for (const tx of targetXs) {
               const delta = tx - pe;
               if (Math.abs(delta) <= thresh && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) bestX = { delta, pos: tx };
@@ -237,6 +238,37 @@ function App(): React.JSX.Element {
       if (!d || !docRef.current) return;
       const currentDoc = docRef.current;
       if (d.kind === 'move') {
+        if (d.active && primaryIsDocked(currentDoc, d.primaryId)) {
+          const primaryInfo = nodeInfos.find((n) => n.node.id === d.primaryId);
+          const drop = computeDropTarget(currentDoc, {
+            x: d.startX + d.dx, y: d.startY + d.dy,
+            draggedSpecIds: [primaryInfo?.node.type || 'viva.ui.Button'],
+            draggingNodeIds: d.ids, geometry: geom
+          });
+          const origParentId = primaryInfo?.parent?.id;
+          const origSlotId = primaryInfo?.slot?.id;
+          const changedSlot = drop.valid && (drop.targetParentId !== origParentId || drop.targetSlotId !== origSlotId);
+          if (changedSlot && primaryInfo) {
+            const dropLocals: Record<string, { left: number; top: number }> = {};
+            for (const id of d.ids) {
+              const info = nodeInfos.find((n) => n.node.id === id);
+              const r = info ? getNodeRect(info.node) : undefined;
+              if (r) dropLocals[id] = { left: drop.left + (r.x - d.origRect.x), top: drop.top + (r.y - d.origRect.y) };
+            }
+            post({
+              type: 'reparentNodes', ids: d.ids, targetParentId: drop.targetParentId, targetSlotId: drop.targetSlotId,
+              index: drop.isFlow ? drop.index : undefined, dropLocals,
+              slotWidth: drop.slotRect?.w, slotHeight: drop.slotRect?.h
+            });
+          } else {
+            const target = computeDockDragTarget(nodeInfos, geom, d);
+            if (target && target.targetGroupIndex !== target.origGroupIndex) {
+              post({ type: 'reorderDock', ids: d.ids, targetGroupIndex: target.targetGroupIndex });
+            }
+          }
+          setLocalDrag(null);
+          return;
+        }
         if (d.active && (d.dx !== 0 || d.dy !== 0)) {
           // Check if dropped into a different slot / flow reorder via computeDropTarget
           const primaryInfo = nodeInfos.find((n) => n.node.id === d.primaryId);
@@ -570,9 +602,13 @@ function App(): React.JSX.Element {
         layoutRects.push(<div key="size-tip" className="drag-size-tip" style={{ left: r.x + r.w + 6, top: r.y + r.h }}>{Math.round(r.w)} × {Math.round(r.h)}</div>);
       }
       if (localDrag?.kind === 'move' && localDrag.active) {
-        guides.push(...localDrag.guides);
-        // Ghost slice of primary node bitmap
         const d = localDrag;
+        guides.push(...d.guides);
+        const dockT = computeDockDragTarget(nodeInfos, geom, d);
+        if (dockT && dockT.targetGroupIndex !== dockT.origGroupIndex) {
+          layoutRects.push(<div key="dock-insert-line" className="insert-bar dock-line" style={{ left: dockT.line.x, top: dockT.line.y, width: dockT.line.w, height: dockT.line.h }} />);
+        }
+        // Ghost slice of primary node bitmap
         const pr = getNodeRect(nodeInfos.find((n) => n.node.id === d.primaryId)!.node);
         if (pr && frame?.pngBase64) {
           layoutRects.push(
@@ -685,6 +721,26 @@ function App(): React.JSX.Element {
                 <button className="secondary tb" title="置于底层" onClick={() => post({ type: 'reorderZ', ids: selectedIds, action: 'back' })}>底层</button>
               </>
             )}
+
+            {mode === 'design' && selectedIds.length > 0 && doc && (() => {
+              const firstSel = allNodesList(doc).find((n) => n.id === selectedIds[0]);
+              if (!firstSel || alignOfNode(firstSel) === 'none') return null;
+              return (
+                <>
+                  <span className="t-sep" />
+                  <button className="secondary tb" title="同组停靠顺序前移（如 Top 组里往上排）" onClick={() => {
+                    const idx = stepDockTargetIndex(nodeInfos, selectedIds, -1);
+                    if (idx !== null) post({ type: 'reorderDock', ids: selectedIds, targetGroupIndex: idx });
+                  }}>前移</button>
+                  <button className="secondary tb" title="同组停靠顺序后移（如 Top 组里往下排）" onClick={() => {
+                    const idx = stepDockTargetIndex(nodeInfos, selectedIds, 1);
+                    if (idx !== null) post({ type: 'reorderDock', ids: selectedIds, targetGroupIndex: idx });
+                  }}>后移</button>
+                  <button className="secondary tb" title="移到同组停靠最前（如最上面的 Top）" onClick={() => post({ type: 'reorderDock', ids: selectedIds, targetGroupIndex: 0 })}>置顶序</button>
+                  <button className="secondary tb" title="移到同组停靠最后" onClick={() => post({ type: 'reorderDock', ids: selectedIds, targetGroupIndex: 9999 })}>置底序</button>
+                </>
+              );
+            })()}
           </>
         ) : (
           <span className="preview-hint">运行预览：点击、输入会直接触发 xxx.go 事件</span>
@@ -951,6 +1007,84 @@ function alignGlyph(mode: string): string {
 function findPaletteSpecId(paletteItemId: string): { specId: string } | null {
   const item = getPaletteItem(paletteItemId);
   return item ? { specId: item.controlSpecId } : null;
+}
+
+function primaryIsDocked(_doc: FormDocument, id: string): boolean {
+  const n = allNodesList(_doc).find((x) => x.id === id);
+  return n ? alignOfNode(n) !== 'none' : false;
+}
+
+function alignOfNode(n: NodeSpec): string {
+  const a = n.props.align;
+  return a === 'top' || a === 'bottom' || a === 'left' || a === 'right' || a === 'client' ? a : 'none';
+}
+
+interface DockDragTarget {
+  targetGroupIndex: number;
+  origGroupIndex: number;
+  line: { x: number; y: number; w: number; h: number };
+  align: string;
+}
+
+function computeDockDragTarget(
+  nodeInfos: { node: NodeSpec; slot?: SlotInstance | null; parent?: NodeSpec | null }[], geom: GeometryMaps, d: MoveDrag
+): DockDragTarget | null {
+  const primaryInfo = nodeInfos.find((n) => n.node.id === d.primaryId);
+  if (!primaryInfo || !primaryInfo.slot || !primaryInfo.parent) return null;
+  const align = alignOfNode(primaryInfo.node);
+  if (align === 'none') return null;
+
+  const slot = primaryInfo.slot;
+  const groupItems = slot.children.filter((c) => alignOfNode(c) === align);
+  const rest = groupItems.filter((c) => !d.ids.includes(c.id));
+  const origGroupIndex = groupItems.filter((c) => {
+    if (d.ids.includes(c.id)) return false;
+    return groupItems.indexOf(c) < groupItems.findIndex((g) => g.id === d.primaryId);
+  }).length;
+
+  const horizontal = align === 'left' || align === 'right';
+  const pointerCoord = horizontal
+    ? d.origRect.x + d.origRect.w / 2 + d.dx
+    : d.origRect.y + d.origRect.h / 2 + d.dy;
+
+  let targetIndex = rest.length;
+  for (let i = 0; i < rest.length; i++) {
+    const r = geom.nodeBounds[rest[i].id];
+    if (!r) continue;
+    const center = horizontal ? r.x + r.w / 2 : r.y + r.h / 2;
+    if (pointerCoord < center) { targetIndex = i; break; }
+  }
+
+  let line: { x: number; y: number; w: number; h: number };
+  if (rest.length === 0) {
+    line = { x: d.origRect.x, y: d.origRect.y - 2, w: d.origRect.w, h: 4 };
+  } else if (targetIndex < rest.length) {
+    const sr = geom.nodeBounds[rest[targetIndex].id] || d.origRect;
+    line = horizontal
+      ? { x: sr.x - 2, y: sr.y, w: 4, h: sr.h }
+      : { x: sr.x, y: sr.y - 2, w: sr.w, h: 4 };
+  } else {
+    const lastR = geom.nodeBounds[rest[rest.length - 1].id] || d.origRect;
+    line = horizontal
+      ? { x: lastR.x + lastR.w - 2, y: lastR.y, w: 4, h: lastR.h }
+      : { x: lastR.x, y: lastR.y + lastR.h - 2, w: lastR.w, h: 4 };
+  }
+  return { targetGroupIndex: targetIndex, origGroupIndex, line, align };
+}
+
+function stepDockTargetIndex(infos: { node: NodeSpec }[], ids: string[], delta: number): number | null {
+  if (!ids.length) return null;
+  const info = infos.find((i) => i.node.id === ids[0]) as { node: NodeSpec; slot?: SlotInstance | null } | undefined;
+  if (!info || !info.slot) return null;
+  const align = alignOfNode(info.node);
+  if (align === 'none') return null;
+  const group = info.slot.children.filter((c) => alignOfNode(c) === align);
+  const idx = group.findIndex((c) => c.id === ids[0]);
+  if (idx < 0) return null;
+  const idSet = new Set(ids);
+  const beforeRest = group.slice(0, idx).filter((c) => !idSet.has(c.id)).length;
+  const target = delta === 9999 ? 9999 : delta === -9999 ? 0 : beforeRest + delta;
+  return target;
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

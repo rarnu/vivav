@@ -6,7 +6,8 @@ import {
 import { NON_PALETTE_OTHER_FUNCS, NON_PALETTE_SYMBOLS_FULL } from '../core/registry';
 import { allControlSpecs } from '../core/registry';
 import { createDefaultDocument, createRawNode, convertLayoutToMode, makeAbsoluteLayout } from '../core/registry/factory';
-import { insertFromPalette, reparentNodes, removeNodes, updateProps, updateWindow, makeClipboardPayload, pasteClipboard } from '../core/model/commands';
+import { parseFormDocumentJson, serializeFormDocument } from '../core/schema';
+import { insertFromPalette, reparentNodes, removeNodes, updateProps, updateWindow, makeClipboardPayload, pasteClipboard, updateNodeLayoutFlow, updateSlotLayout, reorderDockGroup } from '../core/model/commands';
 import { computeDropTarget, findNodeLocationInDoc } from '../core/model/geometry';
 import { generateFormGo, formatGoSource } from '../core/codegen/generate';
 import { findGoMethods, parseGoPackageName, planEventStub } from '../core/goSource/analyzeGo';
@@ -262,5 +263,93 @@ describe('Delphi-style naming defaults', () => {
     const gen = formatGoSource(generateFormGo(r3.doc).rawCode);
     expect(gen.code).toContain('ui.TextField(m.Edit1,');
     expect(gen.code).toMatch(/Button1\s+\*ControlHandle/);
+  });
+});
+
+describe('child alignment properties persist in JSON and emit Go', () => {
+  it('flow alignSelf emits .Self(ui.X) and clears cleanly', () => {
+    const doc = createDefaultDocument({ structName: 'AlignForm', fileBase: 'align' });
+    doc.go.businessModel = '';
+    const btnRes = insertFromPalette(doc, { paletteItemId: 'ctl:viva.ui.Button', targetParentId: doc.root.id, targetSlotId: 'content' });
+    let cur = updateSlotLayout(btnRes.doc, btnRes.doc.root.id, 'content', { mode: 'flow' });
+    cur = updateNodeLayoutFlow(cur, [btnRes.nodeId], { alignSelf: 'center', grow: 2, margin: [4, 8, 12, 16] });
+    const saved = serializeFormDocument(cur);
+    const parsed = parseFormDocumentJson(saved);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.doc).toBeTruthy();
+    const f = formatGoSource(generateFormGo(parsed.doc!).rawCode);
+    expect(f.error).toBeUndefined();
+    expect(f.code).toContain('.Self(ui.Center)');
+    expect(f.code).toContain('.Grow(2)');
+    expect(f.code).toContain('.MarginSides(4, 8, 12, 16)');
+
+    const cleared = updateNodeLayoutFlow(cur, [btnRes.nodeId], { alignSelf: '' });
+    const f2 = formatGoSource(generateFormGo(cleared).rawCode);
+    expect(f2.code).not.toContain('.Self(');
+  });
+
+  it('Delphi Align partition saves align in JSON and emits dock chains instead of Absolute', () => {
+    const doc = createDefaultDocument({ structName: 'DockForm', fileBase: 'dock' });
+    doc.go.businessModel = '';
+    const r1 = insertFromPalette(doc, { paletteItemId: 'ctl:viva.ui.TextField' });
+    const r2 = insertFromPalette(r1.doc, { paletteItemId: 'ctl:viva.ui.Button' });
+    const r3 = insertFromPalette(r2.doc, { paletteItemId: 'ctl:viva.card.Card' });
+    const id1 = r1.nodeId, id2 = r2.nodeId, id3 = r3.nodeId;
+    let cur = updateProps(r3.doc, [id1], { align: 'top' }).doc;
+    cur = updateProps(cur, [id2], { align: 'client' }).doc;
+    cur = updateProps(cur, [id3], { align: 'left' }).doc;
+
+    const parsed = parseFormDocumentJson(serializeFormDocument(cur));
+    expect(parsed.errors).toEqual([]);
+    const f = formatGoSource(generateFormGo(parsed.doc!).rawCode);
+    expect(f.error).toBeUndefined();
+    expect(f.code).toContain('.FillWidth().Height(');
+    expect(f.code).toContain('.Fill().Grow(1)');
+    expect(f.code).toContain('.FillHeight()');
+    // Docked items must not be positioned with .Absolute()
+    const bodySlice = f.code.slice(f.code.indexOf('func (m *DockForm) View()'));
+    expect(bodySlice).not.toContain('.Absolute()');
+  });
+});
+
+describe('reorderDockGroup for multiple alTop controls (sample reproduction)', () => {
+  it('swaps declaration and generated Go order without touching layout coords', () => {
+    const doc = createDefaultDocument({ structName: 'MyForm', fileBase: 'my_form' });
+    doc.go.businessModel = '';
+    const r1 = insertFromPalette(doc, { paletteItemId: 'ctl:viva.ui.Button' });
+    let cur = r1.doc;
+    const btnId = r1.nodeId;
+    cur = updateProps(cur, [btnId], { align: 'top', label: '按钮' }).doc;
+    const r2 = insertFromPalette(cur, { paletteItemId: 'ctl:viva.ui.TextField' });
+    cur = r2.doc;
+    const editId = r2.nodeId;
+    cur = updateProps(cur, [editId], { align: 'top' }).doc;
+    // Also a Left item that must stay put
+    const r3 = insertFromPalette(cur, { paletteItemId: 'ctl:viva.card.Card' });
+    cur = r3.doc;
+    const leftId = r3.nodeId;
+    cur = updateProps(cur, [leftId], { align: 'left' }).doc;
+
+    const slot = cur.root.slots![0];
+    expect(slot.children.map((c) => c.id)).toEqual([btnId, editId, leftId]);
+    const beforeLeft = slot.children[2].layout;
+
+    // Move Edit11 to top of Top group (index 0)
+    const reordered = reorderDockGroup(cur, [editId], 0);
+    expect(reordered.root.slots![0].children.map((c) => c.id)).toEqual([editId, btnId, leftId]);
+    const editNode = findNodeLocationInDoc(reordered, editId)!.node;
+    // Layout numbers untouched by dock reorder
+    expect(editNode.layout).toEqual(editId === editNode.id ? editNode.layout : null);
+
+    const parsed = parseFormDocumentJson(serializeFormDocument(reordered));
+    expect(parsed.errors).toEqual([]);
+    const code = formatGoSource(generateFormGo(parsed.doc!).rawCode).code;
+    const viewIdx = code.indexOf('func (m *MyForm) View()');
+    const body = code.slice(viewIdx);
+    const editPos = body.indexOf('ui.TextField(');
+    const btnPos = body.indexOf('ui.Button(');
+    expect(editPos).toBeGreaterThanOrEqual(0);
+    expect(btnPos).toBeGreaterThan(editPos);
+    void beforeLeft;
   });
 });

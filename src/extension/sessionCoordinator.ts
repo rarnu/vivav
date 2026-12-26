@@ -11,7 +11,7 @@ import { getControlSpec } from '../core/registry/specs';
 import {
   alignNodes, insertFromPalette, moveNodesByDelta, pasteClipboard, removeNodes,
   reparentNodes, reorderZ, resizeNode, setDesignFlag, toggleLock, unbindEvent,
-  updateNodeLayoutFlow, updateProps, updateSlotLayout, updateWindow, makeClipboardPayload
+  updateNodeLayoutFlow, updateProps, updateSlotLayout, updateWindow, makeClipboardPayload, reorderDockGroup
 } from '../core/model/commands';
 import { formatGoSource, generateFormGo } from '../core/codegen/generate';
 import { PreviewEngine, docUriToKey, type PreviewFrame } from '../core/preview/previewEngine';
@@ -396,9 +396,27 @@ export class SessionCoordinator {
         propViews = spec.props.map((p) => ({
           key: p.key, label: p.label, category: p.category, type: p.type, default: p.default
         }));
+        if (spec.placement !== 'formOverlay') {
+          propViews.push({
+            key: 'align', label: '对齐方式 (Align)', category: '位置与尺寸',
+            type: {
+              kind: 'enum',
+              options: [
+                { value: 'none', label: 'alNone 无（普通布局）' },
+                { value: 'top', label: 'alTop 顶部停靠（横向占满）' },
+                { value: 'bottom', label: 'alBottom 底部停靠（横向占满）' },
+                { value: 'left', label: 'alLeft 左侧停靠（纵向占满剩余高）' },
+                { value: 'right', label: 'alRight 右侧停靠（纵向占满剩余高）' },
+                { value: 'client', label: 'alClient 填满剩余空间' }
+              ]
+            },
+            default: 'none'
+          });
+        }
         specMap.set(key, propViews);
       }
       const vals = effectiveProps(spec, node);
+      if (spec.placement !== 'formOverlay') vals.align = typeof node.props.align === 'string' ? node.props.align : 'none';
       return {
         id: node.id, name: node.name, type: node.type, titleZh: spec.titleZh,
         isContainer: Boolean(spec.slots?.length), placement: spec.placement || 'child',
@@ -667,6 +685,10 @@ export class SessionCoordinator {
         return { doc: alignNodes(doc, m.ids, m.mode, m.rects) };
       case 'reorderZ':
         return { doc: reorderZ(doc, m.ids, m.action) };
+      case 'reorderDock': {
+        const next = reorderDockGroup(doc, m.ids, m.targetGroupIndex);
+        return { doc: next };
+      }
       case 'copyNodes': {
         const payload = makeClipboardPayload(doc, m.ids);
         this.clipboardPayload = payload;

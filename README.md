@@ -23,6 +23,23 @@
 - **真实 Viva 预览**：预览二进制通过 `go build -overlay` 与 `-tags vivahead` 现场增量构建（不往用户源目录写临时 `.go` 文件、不修改用户根 `.gitignore`、不改 `go.mod/go.sum`），调用 Viva 公开 `headless` API 渲染真实像素与每个节点/槽位的精确矩形。通过独立 `127.0.0.1` TCP 长度前缀协议通信，不受用户 `fmt.Println` 干扰。
 - **布局体检**：集成 `headless.CheckLayout`，一键检查文本裁切、溢出、重叠与越界。
 
+## 容器内控件的对齐属性（Delphi `Align`）
+
+属性面板「位置与尺寸」里的 **`对齐方式 (Align)`** 提供 Delphi 经典停靠对齐，保存在 JSON 的 `props.align` 字段中（`none` / `top` / `bottom` / `left` / `right` / `client`）：
+
+- **`alNone`（默认）**：保持普通布局（流式或绝对定位 + Anchors），行为不变。
+- **`alTop` / `alBottom`**：顶部/底部停靠，**横向占满父容器宽度**（生成 `.FillWidth().Height(条高)`），高度取控件 Height，可在属性面板直接修改「Height 条高」。
+- **`alLeft` / `alRight`**：左侧/右侧停靠，占满剩余纵向空间（生成 `.Width(条宽).FillHeight()`），宽度可在属性面板修改「Width 条宽」。
+- **`alClient`**：自动**填满全部剩余空间**（生成 `.Fill().Grow(1)`）。
+
+**排布优先级（严格按 Delphi 规则）**：Top/Bottom 优先级高于 Left/Right，`Client` 最后填充剩余位置。
+
+代码生成器利用 Viva 原生 Flex 布局生成等价的停靠结构（外层纵向容器依次放 Top 组、`Middle Row`、Bottom 组；Middle Row 内依次放 Left 组、带 `Grow(1)` 的 Client 组、Right 组），因此**运行时拖动窗口大小也会实时按此规则重排**，不需要写死坐标。该规则对根窗体、`Card` body、Tab 页槽等所有子槽同样生效（非停靠的 `alNone` 控件仍按原绝对/流式位置叠加显示）。
+
+**多个同组停靠控件的顺序调整**：当容器里有多个 `alTop`（或多个 `alBottom` / `alLeft` 等）控件时，前后顺序由它们在父槽 `children` 中的相对声明顺序决定。**在画布上直接按住其中一个往上/往下拖过另一个，出现蓝色插入线后松手即可交换顺序**；也可以选中停靠控件后用画布工具栏的「前移 / 后移 / 置顶序 / 置底序」按钮精确调整（对应 Delphi 右键 Bring to Front / Send to Back 语义，作用在同组停靠顺序上）。
+
+当 `Align = alNone` 时，流式子控件还可单独设置 `交叉轴对齐 (Self)`（对应 `.Self(ui.Start/Center/End/Stretch/Baseline)`）、宽/高（`auto`/`fill`/数值）、`Grow`/`Shrink` 和四边 `Margin`。
+
 ## 在代码里访问拖上去的控件（xxx.go）
 
 `xxx_form.go` 中的 `XxxForm` 结构体会为每个控件生成可访问字段，设计初值在 `NewXxxForm()` 里写入，`View()` 每次声明时读取它们（不把 `ui.Box` 存进 struct，因此符合 Viva `viva vet` 规则）：

@@ -8,6 +8,7 @@ import { getControlSpec } from '../registry/specs';
 import { getPaletteItem } from '../registry';
 import { CATALOG_116 } from '../registry';
 import { deepClone, isGoIdentifier, newId, walkNodes } from '../utils';
+import { getNodeAlign } from './dock';
 import { collectSubtreeIds, findNodeLocationInDoc } from './geometry';
 import type { GeometryMaps } from './geometry';
 
@@ -208,11 +209,17 @@ export function resizeNode(doc: FormDocument, nodeId: string, patch: { left?: nu
 export function updateNodeLayoutFlow(doc: FormDocument, nodeIds: string[], patch: Partial<Extract<NodeLayout, { mode: 'flow' }>>): FormDocument {
   const next = cloneDoc(doc);
   const ids = new Set(nodeIds);
-  walkNodes(next.root, (n) => {
-    if (ids.has(n.id) && n.layout.mode === 'flow') {
-      n.layout = { ...n.layout, ...deepClone(patch) };
+  const applyFlow = (list: NodeSpec[]) => {
+    for (const n of list) {
+      if (ids.has(n.id) && n.layout.mode === 'flow') {
+        const merged = { ...n.layout, ...deepClone(patch) };
+        if ('alignSelf' in patch && (!patch.alignSelf || patch.alignSelf === 'auto')) delete merged.alignSelf;
+        n.layout = merged;
+      }
+      for (const s of n.slots ?? []) applyFlow(s.children);
     }
-  });
+  };
+  applyFlow([next.root, ...next.nonVisual]);
   return next;
 }
 
@@ -288,14 +295,16 @@ export function updateProps(doc: FormDocument, nodeIds: string[], patch: Record<
       if (typeof patch.name === 'string' && patch.name.trim()) {
         n.name = patch.name.trim();
       }
-      n.props = { ...n.props, ...deepClone(patch) };
+      const { name: _omitName, ...restPatch } = patch;
+      void _omitName;
+      n.props = { ...n.props, ...deepClone(restPatch) };
       if (spec?.choiceDrivenSlots) {
         syncChoiceSlots(n, spec.choiceDrivenSlots.choicesProp, next);
       }
     }
   });
   for (const nv of next.nonVisual) {
-    if (ids.has(nv.id)) nv.props = { ...nv.props, ...deepClone(patch) };
+    if (ids.has(nv.id)) { const { name: _n, ...rest } = patch; nv.props = { ...nv.props, ...deepClone(rest) }; }
   }
   return { doc: next };
 }
@@ -522,5 +531,40 @@ export function reorderZ(doc: FormDocument, ids: string[], action: 'front' | 'ba
   };
   walkList(next.root);
   for (const nv of next.nonVisual) walkList(nv);
+  return next;
+}
+
+// Reorders docked nodes (align != 'none') within their align group in their parent slot.
+// targetGroupIndex is the insertion index among remaining siblings of the same align group
+// (after removing the dragged items). Other groups and alNone items keep their slot positions.
+export function reorderDockGroup(doc: FormDocument, ids: string[], targetGroupIndex: number): FormDocument {
+  if (!ids.length) return doc;
+  const next = cloneDoc(doc);
+  const idSet = new Set(ids);
+
+  const visitSlots = (node: NodeSpec) => {
+    for (const slot of node.slots ?? []) {
+      const hasMovingHere = slot.children.some((c) => idSet.has(c.id));
+      if (hasMovingHere) {
+        const aligns = Array.from(new Set(slot.children.filter((c) => idSet.has(c.id)).map((c) => getNodeAlign(c))));
+        for (const align of aligns) {
+          if (align === 'none') continue;
+          const groupIndices: number[] = [];
+          const groupItems: NodeSpec[] = [];
+          slot.children.forEach((c, idx) => {
+            if (getNodeAlign(c) === align) { groupIndices.push(idx); groupItems.push(c); }
+          });
+          const moving = groupItems.filter((c) => idSet.has(c.id));
+          const rest = groupItems.filter((c) => !idSet.has(c.id));
+          const insertAt = Math.max(0, Math.min(rest.length, Math.round(targetGroupIndex)));
+          rest.splice(insertAt, 0, ...moving);
+          groupIndices.forEach((idx, i) => { slot.children[idx] = rest[i]; });
+        }
+      }
+      for (const c of slot.children) visitSlots(c);
+    }
+  };
+  visitSlots(next.root);
+  for (const nv of next.nonVisual) visitSlots(nv);
   return next;
 }

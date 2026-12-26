@@ -46,6 +46,7 @@ export interface SelectedNodePayload {
   titleZh: string;
   isContainer: boolean;
   placement: string;
+  parentId?: string;
   layout: NodeLayout;
   properties: PropertyViewSpec[];
   values: Record<string, unknown>;
@@ -87,6 +88,7 @@ export type DesignerToHostMessage =
   | { type: 'setDesignFlag'; patch: Record<string, unknown> }
   | { type: 'alignNodes'; ids: string[]; mode: 'left' | 'right' | 'hcenter' | 'top' | 'bottom' | 'vcenter'; rects: Record<string, { x: number; y: number; w: number; h: number }> }
   | { type: 'reorderZ'; ids: string[]; action: 'front' | 'back' }
+  | { type: 'reorderDock'; ids: string[]; targetGroupIndex: number }
   | { type: 'copyNodes'; ids: string[] }
   | { type: 'pasteNodes' }
   | { type: 'undo' }

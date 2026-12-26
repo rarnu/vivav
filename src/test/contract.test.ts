@@ -240,6 +240,31 @@ describe('real Viva compile, vet and headless contract', () => {
     fs.writeFileSync(cFormPath, fs.readFileSync(cFormPath, 'utf8').replace('package complexpkg', 'package complexpkg'));
     importEntries.push({ pkgAlias: 'cx', importPath: 'contracttest/complex_case', expr: 'cx.NewComplexForm()' });
 
+    // Alignment fixture exercising .Self(...) and flow layout alignment on real Viva headless
+    const alignDoc = createDefaultDocument({ structName: 'AlignFixtureForm', fileBase: 'align_fixture', businessModel: 'FixtureModel', width: 800, height: 600 });
+    alignDoc.go.package = 'alignpkg';
+    const rowNode: NodeSpec = {
+      id: 'al_row', type: 'viva.ui.Row', name: 'AlignRow', props: { gap: 10 },
+      layout: { mode: 'absolute' as const, left: 20, top: 20, width: 600, height: 80, rightOffset: 180, bottomOffset: 500, anchors: { left: true, top: true, right: false, bottom: false } },
+      events: {}, slots: [{ id: 'content', label: '内容', layout: { mode: 'flow', direction: 'row', gap: 10 }, children: [] as NodeSpec[] }]
+    };
+    const aligns = ['start', 'center', 'end', 'stretch', 'baseline'];
+    aligns.forEach((al, i) => {
+      rowNode.slots![0].children.push({
+        id: `al_btn_${i}`, type: 'viva.ui.Button', name: `AlBtn${i}`, props: { label: `对齐${al}` },
+        layout: { mode: 'flow', width: 'auto', alignSelf: al, margin: [2, 4, 2, 4] }, events: { click: `AlClick${i}` }
+      });
+    });
+    alignDoc.root.slots![0].children.push(rowNode);
+    const alignDir = path.join(tempRoot, 'align_case');
+    fs.mkdirSync(alignDir, { recursive: true });
+    writeFixtureFiles(alignDir, alignDoc, 'snapshot');
+    for (const f of fs.readdirSync(alignDir)) {
+      const fp = path.join(alignDir, f);
+      fs.writeFileSync(fp, fs.readFileSync(fp, 'utf8').replace('package fixture', 'package alignpkg'));
+    }
+    importEntries.push({ pkgAlias: 'al', importPath: 'contracttest/align_case', expr: 'al.NewAlignFixtureForm()' });
+
     // Root headless runner main.go
     const runnerDir = path.join(tempRoot, 'runner');
     fs.mkdirSync(runnerDir, { recursive: true });

@@ -2,7 +2,7 @@
   "name": "vivav",
   "displayName": "Vivav — Viva Visual Designer",
   "description": "Delphi-style visual form designer for the Viva Go GUI framework (RAD Studio-inspired drag & drop designer).",
-  "version": "0.1.2",
+  "version": "0.1.5",
   "publisher": "rarnu",
   "license": "Apache-2.0",
   "engines": {
